@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta name="referrer" content="no-referrer">
+  <title>ProfitPath — El camino más rentable para tu dinero</title>
+  <meta name="description" content="Simulador financiero 100% local y privado para comparar amortización anticipada de hipoteca (sistema francés) frente a cuenta remunerada y productos vinculados.">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ProfitPath">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 512 512" fill="none">
+              <defs>
+                <linearGradient id="hdr-pp-cyan" x1="160" y1="120" x2="380" y2="380" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#38bdf8"/>
+                  <stop offset="100%" stop-color="#6366f1"/>
+                </linearGradient>
+              </defs>
+              <g transform="translate(-18,-10)" stroke="#10b981" opacity="0.92">
+                <path d="M180 388V124h92c49.7 0 90 36.7 90 82s-40.3 82-90 82h-92" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+              <g transform="translate(18,10)" stroke="url(#hdr-pp-cyan)" opacity="0.92">
+                <path d="M180 388V124h92c49.7 0 90 36.7 90 82s-40.3 82-90 82h-92" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+              <path d="M180 388V124h92c49.7 0 90 36.7 90 82s-40.3 82-90 82h-92" stroke="#ffffff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <h1>ProfitPath</h1>
+            <p class="tagline">El camino más rentable para tu dinero · 0 almacenamiento</p>
+          </div>
+        </div>
+
+        <div class="toolbar" role="toolbar" aria-label="Preferencias del simulador">
+          <label class="sr-only" for="preset-select">Escenario de ejemplo</label>
+          <select id="preset-select" class="tool-select" aria-label="Cargar ejemplo">
+            <option value="">Ejemplos...</option>
+          </select>
+
+          <label class="sr-only" for="currency-select">Moneda</label>
+          <select id="currency-select" class="tool-select tool-select-compact" aria-label="Seleccionar moneda">
+            <option value="EUR">EUR (€)</option>
+            <option value="USD">USD ($)</option>
+            <option value="GBP">GBP (£)</option>
+          </select>
+
+          <button type="button" id="btn-theme" class="tool-btn" aria-label="Cambiar tema visual" title="Tema visual">
+            Tema: Sistema
+          </button>
+
+          <button type="button" id="btn-install-app" class="tool-btn tool-btn-accent" aria-label="Instalar como aplicación" title="Instalar ProfitPath en tu móvil u ordenador" hidden>
+            Instalar app
+          </button>
+
+          <button type="button" id="btn-print" class="tool-btn hide-mobile" aria-label="Imprimir resumen" title="Imprimir o guardar PDF">
+            Imprimir
+          </button>
+        </div>
+      </div>
+
+      <div class="privacy-strip">
+        <span>Modo 100% efímero · 0 almacenamiento: tus cifras solo existen en memoria durante esta sesión y desaparecen al cerrar. Sin servidor, sin cookies, sin almacenamiento local.</span>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Ephemeral Session Bar -->
+      <section class="panel data-panel no-print" aria-label="Acciones de sesión efímera">
+        <div class="data-bar">
+          <p class="ephemeral-note">
+            Sesión sin guardado automático: nada se almacena en el navegador. Si quieres conservar una simulación, expórtala tú mismo a JSON.
+          </p>
+
+          <div class="data-actions">
+            <button type="button" id="btn-export-json" class="btn btn-ghost btn-sm">Exportar JSON</button>
+            <button type="button" id="btn-import-json" class="btn btn-ghost btn-sm">Importar JSON</button>
+            <input type="file" id="import-file-input" accept="application/json,.json" hidden>
+            <button type="button" id="btn-reset-defaults" class="btn btn-danger-ghost btn-sm">Restablecer valores</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Inputs Panel -->
+      <section class="panel inputs-panel" id="inputs-panel" aria-labelledby="inputs-heading">
+        <div class="panel-header">
+          <h2 id="inputs-heading">Datos de tu hipoteca y ahorro</h2>
+          <button type="button" class="btn-icon no-print" id="btn-toggle-inputs" aria-expanded="true" aria-controls="inputs-body" aria-label="Colapsar o expandir parámetros">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+        </div>
+
+        <div id="inputs-body">
+          <div class="inputs-grid">
+            <!-- Mortgage -->
+            <fieldset class="input-group">
+              <legend>Hipoteca (Sistema Francés)</legend>
+
+              <div class="field">
+                <label for="capital">Capital pendiente (<span class="js-currency-symbol">€</span>)</label>
+                <input type="number" id="capital" min="100" max="50000000" step="100" inputmode="decimal">
+              </div>
+
+              <div class="field">
+                <label for="tin-rate">TIN anual (%)</label>
+                <input type="number" id="tin-rate" min="0" max="30" step="0.01" inputmode="decimal">
+                <span class="field-hint">Tipo de interés nominal actual de tu préstamo.</span>
+              </div>
+
+              <div class="field">
+                <label for="remaining-months">Plazos restantes (meses)</label>
+                <input type="number" id="remaining-months" min="1" max="600" step="1" inputmode="numeric">
+                <span class="field-hint" id="remaining-months-hint">Equivale a 20 años.</span>
+              </div>
+
+              <div class="field">
+                <label for="custom-payment">Cuota mensual actual (<span class="js-currency-symbol">€</span>)</label>
+                <input type="number" id="custom-payment" min="0" max="5000000" step="0.01" placeholder="Auto-calcular" inputmode="decimal">
+                <span class="field-hint" id="payment-hint">Déjalo vacío o en 0 para calcularla exactamente.</span>
+              </div>
+            </fieldset>
+
+            <!-- Savings -->
+            <fieldset class="input-group">
+              <legend>Alternativa: Cuenta remunerada</legend>
+
+              <div class="field">
+                <label for="savings-rate">Rentabilidad anual (%)</label>
+                <div class="input-inline">
+                  <input type="number" id="savings-rate" min="0" max="50" step="0.01" inputmode="decimal">
+                  <select id="savings-basis" class="inline-select" aria-label="Base de interés de la cuenta">
+                    <option value="tae">TAE</option>
+                    <option value="tin">TIN</option>
+                  </select>
+                </div>
+                <span class="field-hint">La TAE se convierte a tasa mensual equivalente exacta.</span>
+              </div>
+
+              <div class="field">
+                <label for="tax-rate">Impuesto sobre intereses (%)</label>
+                <input type="number" id="tax-rate" min="0" max="50" step="0.1" inputmode="decimal">
+                <span class="field-hint">Ej. España base del ahorro: 19% (≤6k), 21% (6k–50k), 23% (50k–200k).</span>
+              </div>
+
+              <div class="field checkbox-field">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="progressive-irpf">
+                  <span>Aplicar tramos progresivos IRPF (España)</span>
+                </label>
+                <span class="field-hint">Calcula el impuesto año a año por tramos (19%–30%) en lugar de tipo fijo.</span>
+              </div>
+            </fieldset>
+
+            <!-- Options -->
+            <fieldset class="input-group">
+              <legend>Comisiones y fiscalidad</legend>
+
+              <div class="field">
+                <label for="early-fee">Comisión por amortización (%)</label>
+                <input type="number" id="early-fee" min="0" max="10" step="0.05" inputmode="decimal">
+                <span class="field-hint">Se descuenta del beneficio de amortizar.</span>
+              </div>
+
+              <div class="field checkbox-field">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="tax-deduction-enabled">
+                  <span>Deducción fiscal por vivienda (opcional)</span>
+                </label>
+                <span class="field-hint">Configurable para cualquier normativa (por defecto pre-2013 España: 9.040 € / 15%).</span>
+              </div>
+
+              <div id="deduction-fields" class="sub-fields" hidden>
+                <div class="field">
+                  <label for="deduction-max-base">Base máxima anual (<span class="js-currency-symbol">€</span>)</label>
+                  <input type="number" id="deduction-max-base" min="0" max="1000000" step="10" inputmode="decimal">
+                </div>
+                <div class="field">
+                  <label for="deduction-rate">Porcentaje de deducción (%)</label>
+                  <input type="number" id="deduction-rate" min="0" max="50" step="0.5" inputmode="decimal">
+                </div>
+                <div class="field">
+                  <label for="deduction-used">Ya pagado este año (<span class="js-currency-symbol">€</span>)</label>
+                  <input type="number" id="deduction-used" min="0" max="1000000" step="100" inputmode="decimal">
+                </div>
+              </div>
+            </fieldset>
+          </div>
+
+          <div id="validation-banner" class="alert alert-error" role="alert" hidden></div>
+        </div>
+      </section>
+
+      <!-- Mode Switcher & Control -->
+      <section class="panel control-panel" id="results-section" aria-label="Configuración de amortización">
+        <div class="mode-header">
+          <div>
+            <h2>¿Qué quieres simular?</h2>
+            <p class="panel-subtitle">Elige por número de cuotas o por un importe fijo en efectivo.</p>
+          </div>
+          <div class="segmented" role="tablist" aria-label="Modo de amortización">
+            <button type="button" role="tab" id="tab-mode-quotas" class="seg-btn active" aria-selected="true">Por nº de cuotas</button>
+            <button type="button" role="tab" id="tab-mode-amount" class="seg-btn" aria-selected="false">Por importe fijo</button>
+          </div>
+        </div>
+
+        <!-- Mode A: Quotas -->
+        <div id="panel-mode-quotas" class="mode-body">
+          <div class="slider-row">
+            <label for="quota-slider" class="sr-only">Número de cuotas a amortizar</label>
+            <input type="range" id="quota-slider" min="1" max="120" value="12" class="slider">
+            <div class="slider-meta">
+              <span>1 cuota</span>
+              <strong id="slider-current-label" class="slider-badge">12 cuotas</strong>
+              <span id="slider-max-label">120 cuotas</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode B: Amount -->
+        <div id="panel-mode-amount" class="mode-body" hidden>
+          <div class="amount-row">
+            <div class="field amount-field">
+              <label for="extra-amount">Importe disponible a amortizar (<span class="js-currency-symbol">€</span>)</label>
+              <input type="number" id="extra-amount" min="0" max="50000000" step="100" inputmode="decimal">
+            </div>
+            <div class="chips no-print" aria-label="Importes rápidos">
+              <button type="button" class="chip" data-amount="3000">3.000</button>
+              <button type="button" class="chip" data-amount="5000">5.000</button>
+              <button type="button" class="chip" data-amount="10000">10.000</button>
+              <button type="button" class="chip" data-amount="20000">20.000</button>
+              <button type="button" class="chip" data-amount="50000">50.000</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3-Way Comparison Cards -->
+      <section aria-label="Comparativa de estrategias" id="comparison-section">
+        <div class="verdict-banner" id="verdict-banner" role="status" aria-live="polite">
+          <div class="verdict-title" id="verdict-title">—</div>
+          <div class="verdict-subtitle" id="verdict-subtitle">—</div>
+        </div>
+
+        <div class="cards-3">
+          <!-- Card 1: Reduce Term -->
+          <article class="compare-card" id="card-term">
+            <div class="card-badge badge-green">Reducir plazo</div>
+            <div class="card-big" id="term-benefit">—</div>
+            <div class="card-sublabel">Beneficio neto total (intereses ahorrados − comisión + deducción)</div>
+            <dl class="card-dl">
+              <div><dt>Capital amortizado</dt><dd id="term-capital">—</dd></div>
+              <div><dt>Desembolso total</dt><dd id="term-total-cost">—</dd></div>
+              <div><dt>Comisión</dt><dd id="term-fee">—</dd></div>
+              <div><dt>Intereses ahorrados</dt><dd id="term-interest-saved">—</dd></div>
+              <div><dt>Nuevo plazo</dt><dd id="term-new-months">—</dd></div>
+              <div><dt>Nuevo vencimiento</dt><dd id="term-new-date">—</dd></div>
+              <div><dt>Cuota mensual</dt><dd id="term-payment">—</dd></div>
+            </dl>
+          </article>
+
+          <!-- Card 2: Reduce Payment -->
+          <article class="compare-card" id="card-payment">
+            <div class="card-badge badge-blue">Reducir cuota</div>
+            <div class="card-big" id="pay-benefit">—</div>
+            <div class="card-sublabel">Beneficio neto total manteniendo el mismo vencimiento</div>
+            <dl class="card-dl">
+              <div><dt>Capital amortizado</dt><dd id="pay-capital">—</dd></div>
+              <div><dt>Desembolso total</dt><dd id="pay-total-cost">—</dd></div>
+              <div><dt>Nueva cuota mensual</dt><dd id="pay-new-payment">—</dd></div>
+              <div><dt>Alivio mensual</dt><dd id="pay-monthly-relief">—</dd></div>
+              <div><dt>Intereses ahorrados</dt><dd id="pay-interest-saved">—</dd></div>
+              <div><dt>Plazo restante</dt><dd id="pay-months">—</dd></div>
+              <div><dt>Vencimiento</dt><dd id="pay-date">—</dd></div>
+            </dl>
+          </article>
+
+          <!-- Card 3: Savings Account -->
+          <article class="compare-card" id="card-savings">
+            <div class="card-badge badge-indigo">Cuenta remunerada</div>
+            <div class="card-big" id="sav-net">—</div>
+            <div class="card-sublabel">Intereses netos compuestos en todo el plazo restante</div>
+            <dl class="card-dl">
+              <div><dt>Capital invertido</dt><dd id="sav-capital">—</dd></div>
+              <div><dt>Intereses brutos</dt><dd id="sav-gross">—</dd></div>
+              <div><dt>Impuestos estimados</dt><dd id="sav-tax">—</dd></div>
+              <div><dt>Saldo final</dt><dd id="sav-final">—</dd></div>
+              <div><dt>Rentabilidad neta ef.</dt><dd id="sav-effective-rate">—</dd></div>
+              <div><dt>Horizonte</dt><dd id="sav-horizon">—</dd></div>
+              <div><dt>Liquidez</dt><dd>Total (disponible)</dd></div>
+            </dl>
+          </article>
+        </div>
+
+        <p class="math-note" id="deduction-note" hidden></p>
+      </section>
+
+      <!-- Breakeven Panel -->
+      <section class="panel" id="breakeven-section" aria-labelledby="breakeven-heading">
+        <h2 id="breakeven-heading">Punto de corte (cuota a cuota)</h2>
+        <p class="panel-subtitle" id="breakeven-explanation">—</p>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <span class="kpi-label">Última cuota rentable</span>
+            <span class="kpi-value" id="bk-quotas">—</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Capital óptimo</span>
+            <span class="kpi-value" id="bk-cost">—</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Ventaja máxima vs. cuenta</span>
+            <span class="kpi-value" id="bk-max-adv">—</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Intereses totales actuales</span>
+            <span class="kpi-value" id="bk-total-interest">—</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Charts -->
+      <section class="charts-grid" id="charts-section" aria-label="Gráficos comparativos">
+        <div class="panel chart-panel">
+          <h2>Ventaja por cuota amortizada</h2>
+          <p class="panel-subtitle">Verde: gana amortizar (reducir plazo) · Índigo: gana cuenta remunerada</p>
+          <div class="chart-wrap">
+            <canvas id="chart-per-quota" aria-label="Gráfico de ventaja por cuota amortizada" role="img"></canvas>
+          </div>
+        </div>
+
+        <div class="panel chart-panel">
+          <h2>Beneficio acumulado: Amortizar vs. Cuenta</h2>
+          <p class="panel-subtitle">Incluye comisiones y deducción fiscal si está activada.</p>
+          <div class="chart-wrap">
+            <canvas id="chart-cumulative" aria-label="Gráfico acumulado de amortización frente a cuenta remunerada" role="img"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Detail Table -->
+      <section class="panel" id="table-section" aria-labelledby="table-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="table-heading">Detalle cuota a cuota</h2>
+            <p class="panel-subtitle">Desglose de las primeras cuotas del cuadro de amortización actual.</p>
+          </div>
+          <button type="button" id="btn-toggle-table" class="btn btn-secondary btn-sm no-print" aria-expanded="false" aria-controls="table-wrapper">
+            Mostrar tabla
+          </button>
+        </div>
+
+        <div id="table-wrapper" class="table-wrapper" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th>Cuota</th>
+                <th>Capital</th>
+                <th>Interés</th>
+                <th>Capital acum.</th>
+                <th>Benef. amort. acum.</th>
+                <th>Rto. cuenta neto</th>
+                <th>Diferencia</th>
+              </tr>
+            </thead>
+            <tbody id="quota-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Linked Products / Insurance Optimizer -->
+      <section class="panel" id="products-section" aria-labelledby="products-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="products-heading">Optimizador de productos vinculados</h2>
+            <p class="panel-subtitle">
+              Personaliza tus seguros o bonificaciones actuales y compáralos con alternativas externas, sumando la penalización exacta en tu cuota si los cancelas.
+            </p>
+          </div>
+          <button type="button" id="btn-add-product" class="btn btn-secondary btn-sm no-print">+ Añadir producto</button>
+        </div>
+
+        <div id="products-list" class="products-list"></div>
+
+        <div class="products-summary" id="products-summary">
+          <div>
+            <span class="kpi-label">Penalización conjunta al cancelar activos</span>
+            <strong id="prod-sum-penalty">—</strong>
+          </div>
+          <div>
+            <span class="kpi-label">Ahorro neto anual conjunto</span>
+            <strong id="prod-sum-annual" class="summary-big">—</strong>
+          </div>
+          <div>
+            <span class="kpi-label">Ahorro estimado resto de hipoteca</span>
+            <strong id="prod-sum-total">—</strong>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>ProfitPath v2.1 — Software libre (MIT) con fines educativos. No constituye asesoramiento financiero ni fiscal.</p>
+      <p class="footer-note">Ejecución 100% en memoria · Cero almacenamiento en el dispositivo · Sin cookies ni envíos externos.</p>
+    </footer>
+  </div>
+
+  <!-- Install App Guide Modal (iOS / Fallback) -->
+  <div id="install-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="install-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="install-modal-title">Usar ProfitPath como app móvil</h2>
+        <button type="button" id="btn-close-install-modal" class="btn-icon" aria-label="Cerrar ventana">×</button>
+      </div>
+      <p class="panel-subtitle">
+        ProfitPath funciona a pantalla completa y sin conexión como PWA ligera, sin tiendas ni descargas externas, y con <strong>0 almacenamiento de datos</strong>.
+      </p>
+      <ul class="install-steps">
+        <li><strong>iPhone / iPad (Safari):</strong> pulsa <strong>Compartir</strong> (cuadrado con flecha hacia arriba) y selecciona <strong>Añadir a pantalla de inicio</strong>.</li>
+        <li><strong>Android (Chrome):</strong> pulsa el menú <strong>⋮</strong> y selecciona <strong>Instalar aplicación</strong> o <strong>Añadir a pantalla de inicio</strong>.</li>
+        <li><strong>Escritorio (Chrome / Edge):</strong> pulsa el icono de instalación en la barra de direcciones.</li>
+      </ul>
+      <div class="modal-footer">
+        <button type="button" id="btn-install-modal-ok" class="btn btn-secondary btn-sm">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
