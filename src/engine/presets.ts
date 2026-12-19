@@ -27,8 +27,9 @@ export const PRESETS: ReadonlyArray<PresetDefinition> = [
     label: 'Hipoteca Estándar',
     description: '150.000 €, 2,50% TIN, 20 años vs. cuenta al 2,50% TAE',
     config: {
+      experienceMode: 'quick',
       currency: 'EUR',
-      amortizationMode: 'quotas',
+      amortizationMode: 'amount',
       numQuotas: 12,
       extraAmount: 10_000,
       mortgage: {
@@ -39,9 +40,12 @@ export const PRESETS: ReadonlyArray<PresetDefinition> = [
         earlyRepaymentFeePercent: 0,
       },
       savings: {
+        alternativeType: 'savings',
         ratePercent: 2.5,
         rateBasis: 'tae',
         taxRatePercent: 19,
+        taxTiming: 'periodic',
+        marketScenario: 'historical',
         useProgressiveSpanishIrpf: false,
       },
       taxDeduction: {
@@ -58,6 +62,7 @@ export const PRESETS: ReadonlyArray<PresetDefinition> = [
     label: 'Hipoteca Tipo Alto',
     description: '200.000 €, 3,60% TIN, 25 años vs. cuenta al 2,00% TAE',
     config: {
+      experienceMode: 'quick',
       currency: 'EUR',
       amortizationMode: 'amount',
       numQuotas: 12,
@@ -70,9 +75,12 @@ export const PRESETS: ReadonlyArray<PresetDefinition> = [
         earlyRepaymentFeePercent: 0.15,
       },
       savings: {
+        alternativeType: 'savings',
         ratePercent: 2.0,
         rateBasis: 'tae',
         taxRatePercent: 19,
+        taxTiming: 'periodic',
+        marketScenario: 'historical',
         useProgressiveSpanishIrpf: false,
       },
       taxDeduction: {
@@ -103,13 +111,14 @@ export const PRESETS: ReadonlyArray<PresetDefinition> = [
   },
   {
     id: 'lateStage',
-    label: 'Tramo Final',
-    description: '55.000 €, 1,90% TIN, 7 años vs. cuenta al 2,75% TAE',
+    label: 'Tramo Final vs. Indexado',
+    description: '55.000 €, 1,90% TIN, 7 años vs. MSCI World (~7,0% hist.)',
     config: {
+      experienceMode: 'quick',
       currency: 'EUR',
-      amortizationMode: 'quotas',
+      amortizationMode: 'amount',
       numQuotas: 12,
-      extraAmount: 8_000,
+      extraAmount: 10_000,
       mortgage: {
         capital: 55_000,
         tinPercent: 1.9,
@@ -118,9 +127,12 @@ export const PRESETS: ReadonlyArray<PresetDefinition> = [
         earlyRepaymentFeePercent: 0,
       },
       savings: {
-        ratePercent: 2.75,
+        alternativeType: 'msci_world',
+        ratePercent: 7.0,
         rateBasis: 'tae',
         taxRatePercent: 19,
+        taxTiming: 'deferred',
+        marketScenario: 'historical',
         useProgressiveSpanishIrpf: false,
       },
       taxDeduction: {
@@ -136,6 +148,7 @@ export const PRESETS: ReadonlyArray<PresetDefinition> = [
 
 export function cloneConfig(config: SimulatorConfig): SimulatorConfig {
   return {
+    experienceMode: config.experienceMode,
     currency: config.currency,
     amortizationMode: config.amortizationMode,
     numQuotas: config.numQuotas,

@@ -35,8 +35,7 @@ export function calcTaxDeductionBenefit(
 
 /**
  * Compute the full breakeven analysis and chart series in a single O(N) pass.
- * Includes early repayment fees and optional tax deduction consistently across
- * verdict, breakeven, charts, and quota-by-quota table.
+ * Includes early repayment fees, optional tax deduction, and periodic vs deferred taxation.
  */
 export function findBreakevenQuota(
   schedule: ScheduleRow[],
@@ -71,14 +70,18 @@ export function findBreakevenQuota(
   }
 
   const feeRatio = Math.max(0, feeRatePercent) / 100;
-  const flatMultiplier = savings.useProgressiveSpanishIrpf
-    ? null
-    : calcFlatSavingsMultiplier(
-        savings.ratePercent,
-        savings.rateBasis,
-        savings.taxRatePercent,
-        totalMonths,
-      );
+  const isIdle = savings.alternativeType === 'idle' || savings.ratePercent <= 0;
+  const flatMultiplier = isIdle
+    ? 0
+    : savings.useProgressiveSpanishIrpf
+      ? null
+      : calcFlatSavingsMultiplier(
+          savings.ratePercent,
+          savings.rateBasis,
+          savings.taxRatePercent,
+          totalMonths,
+          savings.taxTiming,
+        );
 
   let cumCapital = 0;
   let cumInterest = 0;
@@ -86,7 +89,6 @@ export function findBreakevenQuota(
   let maxAdvantage = 0;
   let bestCost = 0;
 
-  // Iterate over 1..N-1 quotas (amortizing all N cancels the loan completely)
   const limit = totalMonths - 1;
 
   for (let i = 0; i < limit; i++) {

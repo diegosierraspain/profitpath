@@ -75,6 +75,35 @@ describe('Storage sanitizer & JSON import security', () => {
     expect(hugeRes.ok).toBe(false);
   });
 
+  it('validates new v2.2 mode, alternative, taxTiming and scenario fields', () => {
+    const valid = sanitizeConfig({
+      experienceMode: 'expert',
+      savings: {
+        alternativeType: 'sp500',
+        taxTiming: 'deferred',
+        marketScenario: 'optimistic',
+        ratePercent: 10.5,
+      },
+    });
+    expect(valid.experienceMode).toBe('expert');
+    expect(valid.savings.alternativeType).toBe('sp500');
+    expect(valid.savings.taxTiming).toBe('deferred');
+    expect(valid.savings.marketScenario).toBe('optimistic');
+
+    const invalid = sanitizeConfig({
+      experienceMode: 'hacker',
+      savings: {
+        alternativeType: 'crypto_scam',
+        taxTiming: 'never',
+        marketScenario: 'moon',
+      },
+    });
+    expect(invalid.experienceMode).toBe('quick');
+    expect(invalid.savings.alternativeType).toBe('savings');
+    expect(invalid.savings.taxTiming).toBe('periodic');
+    expect(invalid.savings.marketScenario).toBe('historical');
+  });
+
   it('round-trips exported JSON cleanly', () => {
     const cfg = getDefaultConfig();
     cfg.currency = 'GBP';

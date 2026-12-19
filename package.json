@@ -1,6 +1,6 @@
 {
   "name": "profitpath",
-  "version": "2.0.0",
+  "version": "2.2.0",
   "description": "Simulador financiero local-first para comparar amortización anticipada de hipoteca (sistema francés) frente a cuenta remunerada y optimización de productos vinculados.",
   "type": "module",
   "private": true,

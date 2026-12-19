@@ -1,9 +1,13 @@
 import type {
+  AlternativeType,
   AmortizationInputMode,
   CurrencyCode,
+  ExperienceMode,
   LinkedProduct,
+  MarketScenario,
   RateBasis,
   SimulatorConfig,
+  TaxTiming,
   ThemeMode,
 } from '../types';
 import { cloneConfig, createDefaultLinkedProducts, getDefaultConfig } from '../engine/presets';
@@ -12,9 +16,13 @@ export const MAX_LINKED_PRODUCTS = 10;
 export const MAX_IMPORT_BYTES = 100 * 1024;
 const MAX_STRING_LEN = 60;
 
+const VALID_EXPERIENCE = new Set<ExperienceMode>(['quick', 'expert']);
 const VALID_CURRENCIES = new Set<CurrencyCode>(['EUR', 'USD', 'GBP']);
 const VALID_MODES = new Set<AmortizationInputMode>(['quotas', 'amount']);
 const VALID_RATE_BASIS = new Set<RateBasis>(['tae', 'tin']);
+const VALID_ALTERNATIVES = new Set<AlternativeType>(['idle', 'savings', 'msci_world', 'sp500']);
+const VALID_TAX_TIMING = new Set<TaxTiming>(['periodic', 'deferred']);
+const VALID_SCENARIOS = new Set<MarketScenario>(['conservative', 'historical', 'optimistic']);
 const VALID_THEMES = new Set<ThemeMode>(['system', 'dark', 'light']);
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -78,6 +86,12 @@ export function sanitizeConfig(raw: unknown): SimulatorConfig {
     return defaults;
   }
 
+  const expRaw = safeGet(raw, 'experienceMode');
+  const experienceMode: ExperienceMode =
+    typeof expRaw === 'string' && VALID_EXPERIENCE.has(expRaw as ExperienceMode)
+      ? (expRaw as ExperienceMode)
+      : defaults.experienceMode;
+
   const currencyRaw = safeGet(raw, 'currency');
   const currency: CurrencyCode =
     typeof currencyRaw === 'string' && VALID_CURRENCIES.has(currencyRaw as CurrencyCode)
@@ -105,11 +119,30 @@ export function sanitizeConfig(raw: unknown): SimulatorConfig {
   const savingsRaw = isPlainRecord(safeGet(raw, 'savings'))
     ? (safeGet(raw, 'savings') as Record<string, unknown>)
     : {};
+
+  const altRaw = safeGet(savingsRaw, 'alternativeType');
+  const alternativeType: AlternativeType =
+    typeof altRaw === 'string' && VALID_ALTERNATIVES.has(altRaw as AlternativeType)
+      ? (altRaw as AlternativeType)
+      : defaults.savings.alternativeType;
+
   const basisRaw = safeGet(savingsRaw, 'rateBasis');
   const rateBasis: RateBasis =
     typeof basisRaw === 'string' && VALID_RATE_BASIS.has(basisRaw as RateBasis)
       ? (basisRaw as RateBasis)
       : defaults.savings.rateBasis;
+
+  const timingRaw = safeGet(savingsRaw, 'taxTiming');
+  const taxTiming: TaxTiming =
+    typeof timingRaw === 'string' && VALID_TAX_TIMING.has(timingRaw as TaxTiming)
+      ? (timingRaw as TaxTiming)
+      : defaults.savings.taxTiming;
+
+  const scenRaw = safeGet(savingsRaw, 'marketScenario');
+  const marketScenario: MarketScenario =
+    typeof scenRaw === 'string' && VALID_SCENARIOS.has(scenRaw as MarketScenario)
+      ? (scenRaw as MarketScenario)
+      : defaults.savings.marketScenario;
 
   const taxDedRaw = isPlainRecord(safeGet(raw, 'taxDeduction'))
     ? (safeGet(raw, 'taxDeduction') as Record<string, unknown>)
@@ -140,6 +173,7 @@ export function sanitizeConfig(raw: unknown): SimulatorConfig {
   );
 
   return {
+    experienceMode,
     currency,
     amortizationMode,
     numQuotas: clampInt(
@@ -172,6 +206,7 @@ export function sanitizeConfig(raw: unknown): SimulatorConfig {
       ),
     },
     savings: {
+      alternativeType,
       ratePercent: clampFinite(
         safeGet(savingsRaw, 'ratePercent'),
         defaults.savings.ratePercent,
@@ -185,6 +220,8 @@ export function sanitizeConfig(raw: unknown): SimulatorConfig {
         0,
         50,
       ),
+      taxTiming,
+      marketScenario,
       useProgressiveSpanishIrpf: sanitizeBoolean(
         safeGet(savingsRaw, 'useProgressiveSpanishIrpf'),
         defaults.savings.useProgressiveSpanishIrpf,
@@ -254,7 +291,7 @@ export function serializeConfigExport(config: SimulatorConfig): string {
   return JSON.stringify(
     {
       app: 'profitpath',
-      version: '2.1.0',
+      version: '2.2.0',
       exportedAt: new Date().toISOString(),
       config: cloneConfig(config),
     },

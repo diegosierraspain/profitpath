@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
   <meta name="referrer" content="no-referrer">
   <title>ProfitPath — El camino más rentable para tu dinero</title>
-  <meta name="description" content="Simulador financiero 100% local y privado para comparar amortización anticipada de hipoteca (sistema francés) frente a cuenta remunerada y productos vinculados.">
+  <meta name="description" content="Simulador financiero 100% en memoria (0 almacenamiento) para comparar amortización anticipada de hipoteca frente a dinero parado, cuenta remunerada, MSCI World o S&P 500.">
   <meta name="theme-color" content="#0f172a">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
 </head>
 <body>
-  <div class="app">
+  <div class="app is-quick-mode" id="app-root">
     <header class="header">
       <div class="header-inner">
         <div class="brand">
@@ -77,8 +77,95 @@
     </header>
 
     <main class="main">
-      <!-- Ephemeral Session Bar -->
-      <section class="panel data-panel no-print" aria-label="Acciones de sesión efímera">
+      <!-- Experience Mode Switcher -->
+      <section class="panel data-panel no-print" aria-label="Nivel de detalle del simulador">
+        <div class="exp-switch-bar">
+          <p class="exp-hint" id="exp-mode-hint">
+            Ajusta tu hipoteca con controles deslizantes y elige dónde dejar tu dinero.
+          </p>
+          <div class="segmented" role="tablist" aria-label="Modo de uso">
+            <button type="button" role="tab" id="tab-exp-quick" class="seg-btn active" aria-selected="true">Modo Rápido</button>
+            <button type="button" role="tab" id="tab-exp-expert" class="seg-btn" aria-selected="false">Modo Experto</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Mode Sliders Panel -->
+      <section class="panel" id="quick-panel" data-quick-only aria-labelledby="quick-heading">
+        <h2 id="quick-heading">Tu situación en 10 segundos</h2>
+        <p class="panel-subtitle">Desliza las barras o escribe la cifra exacta.</p>
+
+        <div class="quick-grid">
+          <div class="slider-field">
+            <div class="slider-field-head">
+              <label for="q-capital-slider">Capital pendiente</label>
+              <div class="num-pill">
+                <input type="number" id="q-capital-num" min="100" max="50000000" step="500" inputmode="decimal" aria-label="Capital pendiente exacto">
+                <span class="num-pill-unit js-currency-symbol">€</span>
+              </div>
+            </div>
+            <input type="range" id="q-capital-slider" class="slider" min="10000" max="500000" step="1000">
+            <div class="slider-range-labels">
+              <span>10.000</span>
+              <span>500.000</span>
+            </div>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-field-head">
+              <label for="q-tin-slider">Interés hipoteca (TIN)</label>
+              <div class="num-pill num-pill-sm">
+                <input type="number" id="q-tin-num" min="0" max="30" step="0.05" inputmode="decimal" aria-label="TIN anual exacto">
+                <span class="num-pill-unit">%</span>
+              </div>
+            </div>
+            <input type="range" id="q-tin-slider" class="slider" min="0" max="7" step="0.05">
+            <div class="slider-range-labels">
+              <span>0 %</span>
+              <span>7 %</span>
+            </div>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-field-head">
+              <label for="q-years-slider">Años restantes</label>
+              <div class="num-pill num-pill-sm">
+                <input type="number" id="q-years-num" min="1" max="50" step="1" inputmode="numeric" aria-label="Años restantes exactos">
+                <span class="num-pill-unit">años</span>
+              </div>
+            </div>
+            <input type="range" id="q-years-slider" class="slider" min="1" max="35" step="1">
+            <div class="slider-range-labels">
+              <span>1 año</span>
+              <span>35 años</span>
+            </div>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-field-head">
+              <label for="q-amount-slider">Dinero disponible</label>
+              <div class="num-pill">
+                <input type="number" id="q-amount-num" min="0" max="50000000" step="500" inputmode="decimal" aria-label="Dinero disponible exacto">
+                <span class="num-pill-unit js-currency-symbol">€</span>
+              </div>
+            </div>
+            <input type="range" id="q-amount-slider" class="slider" min="1000" max="100000" step="500">
+            <div class="slider-range-labels">
+              <span>1.000</span>
+              <span>100.000</span>
+            </div>
+            <div class="chips quick-chips no-print" aria-label="Importes rápidos">
+              <button type="button" class="chip" data-amount="5000">5.000</button>
+              <button type="button" class="chip" data-amount="10000">10.000</button>
+              <button type="button" class="chip" data-amount="20000">20.000</button>
+              <button type="button" class="chip" data-amount="50000">50.000</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Expert Mode: Ephemeral Session Bar -->
+      <section class="panel data-panel no-print" data-expert-only aria-label="Acciones de sesión efímera">
         <div class="data-bar">
           <p class="ephemeral-note">
             Sesión sin guardado automático: nada se almacena en el navegador. Si quieres conservar una simulación, expórtala tú mismo a JSON.
@@ -93,10 +180,10 @@
         </div>
       </section>
 
-      <!-- Inputs Panel -->
-      <section class="panel inputs-panel" id="inputs-panel" aria-labelledby="inputs-heading">
+      <!-- Expert Mode: Detailed Inputs Panel -->
+      <section class="panel inputs-panel" id="inputs-panel" data-expert-only aria-labelledby="inputs-heading">
         <div class="panel-header">
-          <h2 id="inputs-heading">Datos de tu hipoteca y ahorro</h2>
+          <h2 id="inputs-heading">Parámetros detallados</h2>
           <button type="button" class="btn-icon no-print" id="btn-toggle-inputs" aria-expanded="true" aria-controls="inputs-body" aria-label="Colapsar o expandir parámetros">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <polyline points="6 9 12 15 18 9"/>
@@ -106,7 +193,6 @@
 
         <div id="inputs-body">
           <div class="inputs-grid">
-            <!-- Mortgage -->
             <fieldset class="input-group">
               <legend>Hipoteca (Sistema Francés)</legend>
 
@@ -134,15 +220,14 @@
               </div>
             </fieldset>
 
-            <!-- Savings -->
             <fieldset class="input-group">
-              <legend>Alternativa: Cuenta remunerada</legend>
+              <legend>Alternativa de ahorro o inversión</legend>
 
               <div class="field">
-                <label for="savings-rate">Rentabilidad anual (%)</label>
+                <label for="savings-rate">Rentabilidad anual esperada (%)</label>
                 <div class="input-inline">
                   <input type="number" id="savings-rate" min="0" max="50" step="0.01" inputmode="decimal">
-                  <select id="savings-basis" class="inline-select" aria-label="Base de interés de la cuenta">
+                  <select id="savings-basis" class="inline-select" aria-label="Base de interés de la alternativa">
                     <option value="tae">TAE</option>
                     <option value="tin">TIN</option>
                   </select>
@@ -151,7 +236,16 @@
               </div>
 
               <div class="field">
-                <label for="tax-rate">Impuesto sobre intereses (%)</label>
+                <label for="tax-timing">Momento de tributación</label>
+                <select id="tax-timing" class="inline-select" style="width:100%;" aria-label="Momento de tributación">
+                  <option value="periodic">Anual / periódica (cuentas, depósitos)</option>
+                  <option value="deferred">Diferida al rescate (fondos indexados)</option>
+                </select>
+                <span class="field-hint">Los fondos indexados componen en bruto y tributan solo al vender.</span>
+              </div>
+
+              <div class="field">
+                <label for="tax-rate">Impuesto sobre ganancias (%)</label>
                 <input type="number" id="tax-rate" min="0" max="50" step="0.1" inputmode="decimal">
                 <span class="field-hint">Ej. España base del ahorro: 19% (≤6k), 21% (6k–50k), 23% (50k–200k).</span>
               </div>
@@ -161,11 +255,10 @@
                   <input type="checkbox" id="progressive-irpf">
                   <span>Aplicar tramos progresivos IRPF (España)</span>
                 </label>
-                <span class="field-hint">Calcula el impuesto año a año por tramos (19%–30%) en lugar de tipo fijo.</span>
+                <span class="field-hint">Aplica los tramos (19%–30%) cada año o sobre la plusvalía total si es diferida.</span>
               </div>
             </fieldset>
 
-            <!-- Options -->
             <fieldset class="input-group">
               <legend>Comisiones y fiscalidad</legend>
 
@@ -199,13 +292,54 @@
               </div>
             </fieldset>
           </div>
-
-          <div id="validation-banner" class="alert alert-error" role="alert" hidden></div>
         </div>
       </section>
 
-      <!-- Mode Switcher & Control -->
-      <section class="panel control-panel" id="results-section" aria-label="Configuración de amortización">
+      <!-- Shared Alternative Selector + Risk / Tax Notice (Visible in BOTH modes) -->
+      <section class="panel" id="alternative-panel" aria-labelledby="alt-heading">
+        <h2 id="alt-heading" class="alt-heading">¿Dónde estaría tu dinero si no amortizas?</h2>
+        <div class="alt-grid" role="group" aria-label="Seleccionar alternativa al pago de hipoteca">
+          <button type="button" class="alt-card" data-alt="idle">
+            <span class="alt-card-title">Parado en el banco</span>
+            <span class="alt-card-sub">0,00 % rentabilidad</span>
+            <span class="alt-card-tag tag-muted">Sin interés</span>
+          </button>
+          <button type="button" class="alt-card active" data-alt="savings">
+            <span class="alt-card-title">Cuenta remunerada</span>
+            <span class="alt-card-sub">2,50 % TAE ref.</span>
+            <span class="alt-card-tag">Tributación anual</span>
+          </button>
+          <button type="button" class="alt-card" data-alt="msci_world">
+            <span class="alt-card-title">MSCI World</span>
+            <span class="alt-card-sub">~7,00 % anual hist.</span>
+            <span class="alt-card-tag tag-warn">Renta variable</span>
+          </button>
+          <button type="button" class="alt-card" data-alt="sp500">
+            <span class="alt-card-title">S&amp;P 500</span>
+            <span class="alt-card-sub">~8,50 % anual hist.</span>
+            <span class="alt-card-tag tag-warn">Renta variable</span>
+          </button>
+        </div>
+
+        <div id="market-scenario-strip" class="scenario-strip no-print" hidden>
+          <span class="scenario-strip-label">Escenario histórico orientativo:</span>
+          <div class="chips">
+            <button type="button" class="chip" data-scenario="conservative">Conservador</button>
+            <button type="button" class="chip" data-scenario="historical">Histórico</button>
+            <button type="button" class="chip" data-scenario="optimistic">Optimista</button>
+          </div>
+        </div>
+
+        <div id="alternative-notice" class="notice-box notice-info" role="note" aria-live="polite">
+          <strong class="notice-title" id="notice-title"></strong>
+          <span id="notice-body"></span>
+        </div>
+
+        <div id="validation-banner" class="alert alert-error" role="alert" hidden></div>
+      </section>
+
+      <!-- Expert Mode: Amortization Mode Switcher -->
+      <section class="panel control-panel" id="results-section" data-expert-only aria-label="Configuración de amortización">
         <div class="mode-header">
           <div>
             <h2>¿Qué quieres simular?</h2>
@@ -217,7 +351,6 @@
           </div>
         </div>
 
-        <!-- Mode A: Quotas -->
         <div id="panel-mode-quotas" class="mode-body">
           <div class="slider-row">
             <label for="quota-slider" class="sr-only">Número de cuotas a amortizar</label>
@@ -230,7 +363,6 @@
           </div>
         </div>
 
-        <!-- Mode B: Amount -->
         <div id="panel-mode-amount" class="mode-body" hidden>
           <div class="amount-row">
             <div class="field amount-field">
@@ -256,11 +388,10 @@
         </div>
 
         <div class="cards-3">
-          <!-- Card 1: Reduce Term -->
           <article class="compare-card" id="card-term">
             <div class="card-badge badge-green">Reducir plazo</div>
             <div class="card-big" id="term-benefit">—</div>
-            <div class="card-sublabel">Beneficio neto total (intereses ahorrados − comisión + deducción)</div>
+            <div class="card-sublabel">Ahorro neto seguro (intereses ahorrados − comisión + deducción)</div>
             <dl class="card-dl">
               <div><dt>Capital amortizado</dt><dd id="term-capital">—</dd></div>
               <div><dt>Desembolso total</dt><dd id="term-total-cost">—</dd></div>
@@ -272,11 +403,10 @@
             </dl>
           </article>
 
-          <!-- Card 2: Reduce Payment -->
           <article class="compare-card" id="card-payment">
             <div class="card-badge badge-blue">Reducir cuota</div>
             <div class="card-big" id="pay-benefit">—</div>
-            <div class="card-sublabel">Beneficio neto total manteniendo el mismo vencimiento</div>
+            <div class="card-sublabel">Ahorro neto seguro manteniendo el mismo vencimiento</div>
             <dl class="card-dl">
               <div><dt>Capital amortizado</dt><dd id="pay-capital">—</dd></div>
               <div><dt>Desembolso total</dt><dd id="pay-total-cost">—</dd></div>
@@ -288,19 +418,18 @@
             </dl>
           </article>
 
-          <!-- Card 3: Savings Account -->
           <article class="compare-card" id="card-savings">
-            <div class="card-badge badge-indigo">Cuenta remunerada</div>
+            <div class="card-badge badge-indigo" id="sav-card-badge">Cuenta remunerada</div>
             <div class="card-big" id="sav-net">—</div>
-            <div class="card-sublabel">Intereses netos compuestos en todo el plazo restante</div>
+            <div class="card-sublabel" id="sav-card-sublabel">Retorno neto compuesto en todo el plazo restante</div>
             <dl class="card-dl">
               <div><dt>Capital invertido</dt><dd id="sav-capital">—</dd></div>
-              <div><dt>Intereses brutos</dt><dd id="sav-gross">—</dd></div>
+              <div><dt>Ganancia bruta</dt><dd id="sav-gross">—</dd></div>
               <div><dt>Impuestos estimados</dt><dd id="sav-tax">—</dd></div>
-              <div><dt>Saldo final</dt><dd id="sav-final">—</dd></div>
+              <div><dt>Tributación</dt><dd id="sav-tax-timing">—</dd></div>
+              <div><dt>Saldo final neto</dt><dd id="sav-final">—</dd></div>
               <div><dt>Rentabilidad neta ef.</dt><dd id="sav-effective-rate">—</dd></div>
               <div><dt>Horizonte</dt><dd id="sav-horizon">—</dd></div>
-              <div><dt>Liquidez</dt><dd>Total (disponible)</dd></div>
             </dl>
           </article>
         </div>
@@ -308,8 +437,8 @@
         <p class="math-note" id="deduction-note" hidden></p>
       </section>
 
-      <!-- Breakeven Panel -->
-      <section class="panel" id="breakeven-section" aria-labelledby="breakeven-heading">
+      <!-- Expert Mode: Breakeven Panel -->
+      <section class="panel" id="breakeven-section" data-expert-only aria-labelledby="breakeven-heading">
         <h2 id="breakeven-heading">Punto de corte (cuota a cuota)</h2>
         <p class="panel-subtitle" id="breakeven-explanation">—</p>
         <div class="kpi-grid">
@@ -322,7 +451,7 @@
             <span class="kpi-value" id="bk-cost">—</span>
           </div>
           <div class="kpi">
-            <span class="kpi-label">Ventaja máxima vs. cuenta</span>
+            <span class="kpi-label">Ventaja máxima</span>
             <span class="kpi-value" id="bk-max-adv">—</span>
           </div>
           <div class="kpi">
@@ -333,26 +462,32 @@
       </section>
 
       <!-- Charts -->
-      <section class="charts-grid" id="charts-section" aria-label="Gráficos comparativos">
-        <div class="panel chart-panel">
+      <section class="charts-grid charts-grid-single" id="charts-section" aria-label="Gráficos comparativos">
+        <div class="panel chart-panel" data-expert-only>
           <h2>Ventaja por cuota amortizada</h2>
-          <p class="panel-subtitle">Verde: gana amortizar (reducir plazo) · Índigo: gana cuenta remunerada</p>
+          <p class="panel-subtitle">Verde: gana amortizar (reducir plazo) · Índigo: gana la alternativa seleccionada</p>
           <div class="chart-wrap">
             <canvas id="chart-per-quota" aria-label="Gráfico de ventaja por cuota amortizada" role="img"></canvas>
           </div>
         </div>
 
         <div class="panel chart-panel">
-          <h2>Beneficio acumulado: Amortizar vs. Cuenta</h2>
-          <p class="panel-subtitle">Incluye comisiones y deducción fiscal si está activada.</p>
+          <h2>Beneficio acumulado: Amortizar vs. Alternativa</h2>
+          <p class="panel-subtitle">Incluye comisiones, fiscalidad aplicable y deducción fiscal si está activada.</p>
           <div class="chart-wrap">
-            <canvas id="chart-cumulative" aria-label="Gráfico acumulado de amortización frente a cuenta remunerada" role="img"></canvas>
+            <canvas id="chart-cumulative" aria-label="Gráfico acumulado de amortización frente a la alternativa elegida" role="img"></canvas>
           </div>
         </div>
       </section>
 
-      <!-- Detail Table -->
-      <section class="panel" id="table-section" aria-labelledby="table-heading">
+      <!-- Quick Mode CTA to Expert Mode -->
+      <section class="expert-cta no-print" data-quick-only aria-label="Acceso al Modo Experto">
+        <p>¿Quieres ajustar comisiones, IRPF por tramos, deducción pre-2013, escenarios de bolsa, tabla cuota a cuota o seguros vinculados?</p>
+        <button type="button" id="btn-go-expert" class="btn btn-secondary btn-sm">Activar Modo Experto</button>
+      </section>
+
+      <!-- Expert Mode: Detail Table -->
+      <section class="panel" id="table-section" data-expert-only aria-labelledby="table-heading">
         <div class="panel-header">
           <div>
             <h2 id="table-heading">Detalle cuota a cuota</h2>
@@ -372,7 +507,7 @@
                 <th>Interés</th>
                 <th>Capital acum.</th>
                 <th>Benef. amort. acum.</th>
-                <th>Rto. cuenta neto</th>
+                <th>Retorno neto alt.</th>
                 <th>Diferencia</th>
               </tr>
             </thead>
@@ -381,8 +516,8 @@
         </div>
       </section>
 
-      <!-- Linked Products / Insurance Optimizer -->
-      <section class="panel" id="products-section" aria-labelledby="products-heading">
+      <!-- Expert Mode: Linked Products / Insurance Optimizer -->
+      <section class="panel" id="products-section" data-expert-only aria-labelledby="products-heading">
         <div class="panel-header">
           <div>
             <h2 id="products-heading">Optimizador de productos vinculados</h2>
@@ -413,7 +548,8 @@
     </main>
 
     <footer class="footer">
-      <p>ProfitPath v2.1 — Software libre (MIT) con fines educativos. No constituye asesoramiento financiero ni fiscal.</p>
+      <p>ProfitPath v2.2 — Software libre (MIT) con fines educativos. No constituye asesoramiento financiero, de inversión ni fiscal.</p>
+      <p class="footer-note">Toda inversión en renta variable conlleva riesgo de pérdida. Los rendimientos de cuentas remuneradas deben declararse anualmente a Hacienda.</p>
       <p class="footer-note">Ejecución 100% en memoria · Cero almacenamiento en el dispositivo · Sin cookies ni envíos externos.</p>
     </footer>
   </div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'profitpath-v2.1.1';
+const CACHE_NAME = 'profitpath-v2.2.0';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg'];
 
 self.addEventListener('install', (event) => {

@@ -1,8 +1,16 @@
 export type CurrencyCode = 'EUR' | 'USD' | 'GBP';
 
+export type ExperienceMode = 'quick' | 'expert';
+
 export type AmortizationInputMode = 'quotas' | 'amount';
 
 export type RateBasis = 'tae' | 'tin';
+
+export type AlternativeType = 'idle' | 'savings' | 'msci_world' | 'sp500';
+
+export type TaxTiming = 'periodic' | 'deferred';
+
+export type MarketScenario = 'conservative' | 'historical' | 'optimistic';
 
 export type ThemeMode = 'system' | 'dark' | 'light';
 
@@ -15,9 +23,12 @@ export interface MortgageInput {
 }
 
 export interface SavingsInput {
+  alternativeType: AlternativeType;
   ratePercent: number;
   rateBasis: RateBasis;
   taxRatePercent: number;
+  taxTiming: TaxTiming;
+  marketScenario: MarketScenario;
   useProgressiveSpanishIrpf: boolean;
 }
 
@@ -38,6 +49,7 @@ export interface LinkedProduct {
 }
 
 export interface SimulatorConfig {
+  experienceMode: ExperienceMode;
   currency: CurrencyCode;
   amortizationMode: AmortizationInputMode;
   numQuotas: number;

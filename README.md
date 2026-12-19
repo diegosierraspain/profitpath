@@ -10,16 +10,17 @@ Simulador financiero **100% local, privado y multi-dispositivo** para comparar c
 
 ## Características principales
 
+- **Doble modo de uso (`Modo Rápido` | `Modo Experto`):**
+  - **Modo Rápido:** 4 sliders táctiles sincronizados con entrada numérica (*capital, interés TIN, años restantes, dinero disponible*) + selector de destino en 1 toque.
+  - **Modo Experto:** control total de meses exactos, cuota manual, comisión de amortización, `TAE ↔ TIN`, tramos progresivos IRPF (19%–30%), deducción fiscal opcional, escenarios de bolsa, tabla cuota a cuota y optimizador de productos vinculados.
+- **4 alternativas comparables con fiscalidad real y avisos honestos:**
+  - **Parado en el banco (0 %)** — muestra el coste de oportunidad de no mover el dinero.
+  - **Cuenta remunerada** — tributación anual/periódica IRPF (con aviso explícito de declaración anual a Hacienda).
+  - **MSCI World (~7 % hist.)** y **S&P 500 (~8,5 % hist.)** — escenarios *Conservador / Histórico / Optimista*, **diferimiento fiscal real** (compone en bruto y tributa al reembolso final) y aviso claro de riesgo y volatilidad de renta variable.
 - **Comparativa a 3 bandas en tiempo real:**
-  - **Reducir plazo** (mantiene la cuota, acorta el vencimiento y ahorra más intereses).
-  - **Reducir cuota** (mantiene el vencimiento y reduce tu desembolso mensual).
-  - **Cuenta remunerada** (interés compuesto con conversión exacta **TAE ↔ TIN**).
-- **Doble modo de simulación:**
-  - *Por número de cuotas* (slider interactivo usando la identidad exacta del sistema francés).
-  - *Por importe fijo* (con botones rápidos de importe).
-- **Motor fiscal configurable:**
-  - Impuesto fijo sobre intereses o **tramos progresivos IRPF España** (19%–30%) año a año.
-  - Deducción fiscal por vivienda opcional y 100% configurable (ej. pre-2013: 9.040 € / 15%), integrada de forma coherente en tarjetas, punto de corte, tabla y gráficos.
+  - **Reducir plazo** (ahorro seguro, acorta vencimiento).
+  - **Reducir cuota** (ahorro seguro, alivio mensual).
+  - **Alternativa seleccionada** (compuesto neto con impuestos aplicados según corresponda).
 - **Punto de corte (`O(N)`) y gráficos interactivos:**
   - Calcula hasta qué cuota compensa amortizar frente a ahorrar, con gráficas locales de Chart.js adaptadas al tema claro/oscuro.
 - **Optimizador personalizable de productos vinculados:**

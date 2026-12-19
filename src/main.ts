@@ -8,19 +8,23 @@ import {
   generateSchedule,
 } from './engine/mortgage';
 import { PRESETS, cloneConfig, getDefaultConfig } from './engine/presets';
-import { calcSavingsReturn } from './engine/savings';
+import { ALTERNATIVE_PROFILES, calcSavingsReturn, SCENARIO_LABELS } from './engine/savings';
 import {
   MAX_LINKED_PRODUCTS,
   parseConfigJson,
   serializeConfigExport,
 } from './state/storage';
 import type {
+  AlternativeType,
   BreakevenResult,
   CurrencyCode,
+  ExperienceMode,
   LinkedProduct,
+  MarketScenario,
   RateBasis,
   ScheduleRow,
   SimulatorConfig,
+  TaxTiming,
   ThemeMode,
 } from './types';
 import { destroyCharts, renderCharts } from './ui/charts';
@@ -75,8 +79,38 @@ function applyTheme(next: ThemeMode): void {
 
   if (lastBreakeven) {
     const highlight = state.amortizationMode === 'quotas' ? state.numQuotas : 12;
-    renderCharts(lastBreakeven.series, highlight, state.currency);
+    const alt = ALTERNATIVE_PROFILES[state.savings.alternativeType];
+    renderCharts(lastBreakeven.series, highlight, state.currency, alt.shortLabel);
   }
+}
+
+function applyExperienceMode(mode: ExperienceMode): void {
+  state.experienceMode = mode;
+  const isQuick = mode === 'quick';
+  const root = byId<HTMLDivElement>('app-root');
+  root.classList.toggle('is-quick-mode', isQuick);
+  root.classList.toggle('is-expert-mode', !isQuick);
+
+  const tabQuick = byId<HTMLButtonElement>('tab-exp-quick');
+  const tabExpert = byId<HTMLButtonElement>('tab-exp-expert');
+  tabQuick.classList.toggle('active', isQuick);
+  tabQuick.setAttribute('aria-selected', String(isQuick));
+  tabExpert.classList.toggle('active', !isQuick);
+  tabExpert.setAttribute('aria-selected', String(!isQuick));
+
+  byId<HTMLElement>('charts-section').classList.toggle('charts-grid-single', isQuick);
+  setText(
+    'exp-mode-hint',
+    isQuick
+      ? 'Ajusta tu hipoteca con controles deslizantes y elige dónde dejar tu dinero.'
+      : 'Control total: comisiones, IRPF progresivo, diferimiento fiscal, tabla y seguros vinculados.',
+  );
+
+  // Quick mode always operates on a fixed cash amount for simplicity.
+  if (isQuick) {
+    state.amortizationMode = 'amount';
+  }
+  applyModeUI();
 }
 
 function updateCurrencySymbols(): void {
@@ -84,6 +118,85 @@ function updateCurrencySymbols(): void {
   document.querySelectorAll('.js-currency-symbol').forEach((node) => {
     node.textContent = sym;
   });
+}
+
+function updateSliderFill(slider: HTMLInputElement): void {
+  const min = Number(slider.min) || 0;
+  const max = Number(slider.max) || 1;
+  const val = Math.min(max, Math.max(min, Number(slider.value) || min));
+  const pct = max > min ? ((val - min) / (max - min)) * 100 : 100;
+  slider.style.setProperty('--fill', `${Math.max(0, Math.min(100, pct))}%`);
+}
+
+function syncQuickSlidersFromState(): void {
+  const years = Math.max(1, Math.round(state.mortgage.remainingMonths / 12));
+
+  const capSlider = byId<HTMLInputElement>('q-capital-slider');
+  capSlider.value = String(Math.min(Number(capSlider.max), Math.max(Number(capSlider.min), state.mortgage.capital)));
+  byId<HTMLInputElement>('q-capital-num').value = String(state.mortgage.capital);
+  updateSliderFill(capSlider);
+
+  const tinSlider = byId<HTMLInputElement>('q-tin-slider');
+  tinSlider.value = String(Math.min(Number(tinSlider.max), Math.max(Number(tinSlider.min), state.mortgage.tinPercent)));
+  byId<HTMLInputElement>('q-tin-num').value = String(state.mortgage.tinPercent);
+  updateSliderFill(tinSlider);
+
+  const yearsSlider = byId<HTMLInputElement>('q-years-slider');
+  yearsSlider.value = String(Math.min(Number(yearsSlider.max), Math.max(Number(yearsSlider.min), years)));
+  byId<HTMLInputElement>('q-years-num').value = String(years);
+  updateSliderFill(yearsSlider);
+
+  const amtSlider = byId<HTMLInputElement>('q-amount-slider');
+  amtSlider.value = String(Math.min(Number(amtSlider.max), Math.max(Number(amtSlider.min), state.extraAmount)));
+  byId<HTMLInputElement>('q-amount-num').value = String(state.extraAmount);
+  updateSliderFill(amtSlider);
+}
+
+function syncAlternativeUI(): void {
+  const altType = state.savings.alternativeType;
+  const profile = ALTERNATIVE_PROFILES[altType];
+
+  document.querySelectorAll<HTMLButtonElement>('.alt-card[data-alt]').forEach((btn) => {
+    const isActive = btn.dataset.alt === altType;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
+  });
+
+  const scenStrip = byId<HTMLDivElement>('market-scenario-strip');
+  scenStrip.hidden = !profile.isEquity;
+  if (profile.isEquity && profile.scenarios) {
+    document.querySelectorAll<HTMLButtonElement>('[data-scenario]').forEach((btn) => {
+      const scen = btn.dataset.scenario as MarketScenario;
+      const rate = profile.scenarios![scen];
+      btn.textContent = `${SCENARIO_LABELS[scen]} (${fmtPercent(rate, 1)})`;
+      btn.classList.toggle('active', scen === state.savings.marketScenario);
+    });
+  }
+
+  // Contextual legal/tax notice (always visible in both modes)
+  const noticeBox = byId<HTMLDivElement>('alternative-notice');
+  if (altType === 'idle') {
+    noticeBox.className = 'notice-box notice-neutral';
+    setText('notice-title', 'Dinero parado sin rentabilidad (0 %)');
+    setText(
+      'notice-body',
+      'No genera intereses ni impuestos, pero pierde poder adquisitivo cada año con la inflación. Amortizar te garantiza un ahorro real igual al interés de tu hipoteca.',
+    );
+  } else if (altType === 'savings') {
+    noticeBox.className = 'notice-box notice-info';
+    setText('notice-title', 'Aviso fiscal — Cuenta remunerada / depósito');
+    setText(
+      'notice-body',
+      'Las ganancias generadas tributan anualmente en la base del ahorro del IRPF y deben declararse a Hacienda en la renta de cada ejercicio (especialmente importante en cuentas extranjeras sin retención automática en España). Los intereses aquí mostrados son estimaciones netas orientativas.',
+    );
+  } else {
+    noticeBox.className = 'notice-box notice-warning';
+    setText('notice-title', `Aviso de riesgo e impuestos — ${profile.label}`);
+    setText(
+      'notice-body',
+      'Toda inversión en renta variable conlleva riesgo de pérdida de capital y fuerte volatilidad: las rentabilidades medias históricas no están garantizadas ni predicen resultados futuros. Amortizar hipoteca supone un ahorro garantizado libre de riesgo. En fondos indexados traspasables, los impuestos se difieren hasta el reembolso final (solo tributa la plusvalía al vender).',
+    );
+  }
 }
 
 function syncFormFromState(): void {
@@ -96,11 +209,17 @@ function syncFormFromState(): void {
     state.mortgage.customMonthlyPayment !== null ? String(state.mortgage.customMonthlyPayment) : '';
   byId<HTMLInputElement>('early-fee').value = String(state.mortgage.earlyRepaymentFeePercent);
 
+  const isIdle = state.savings.alternativeType === 'idle';
   byId<HTMLInputElement>('savings-rate').value = String(state.savings.ratePercent);
+  byId<HTMLInputElement>('savings-rate').disabled = isIdle;
   byId<HTMLSelectElement>('savings-basis').value = state.savings.rateBasis;
+  byId<HTMLSelectElement>('savings-basis').disabled = isIdle;
+  byId<HTMLSelectElement>('tax-timing').value = state.savings.taxTiming;
+  byId<HTMLSelectElement>('tax-timing').disabled = isIdle;
   byId<HTMLInputElement>('tax-rate').value = String(state.savings.taxRatePercent);
   byId<HTMLInputElement>('progressive-irpf').checked = state.savings.useProgressiveSpanishIrpf;
-  byId<HTMLInputElement>('tax-rate').disabled = state.savings.useProgressiveSpanishIrpf;
+  byId<HTMLInputElement>('tax-rate').disabled = isIdle || state.savings.useProgressiveSpanishIrpf;
+  byId<HTMLInputElement>('progressive-irpf').disabled = isIdle;
 
   byId<HTMLInputElement>('tax-deduction-enabled').checked = state.taxDeduction.enabled;
   byId<HTMLDivElement>('deduction-fields').hidden = !state.taxDeduction.enabled;
@@ -109,7 +228,9 @@ function syncFormFromState(): void {
   byId<HTMLInputElement>('deduction-used').value = String(state.taxDeduction.alreadyPaidThisYear);
 
   byId<HTMLInputElement>('extra-amount').value = String(state.extraAmount);
-  applyModeUI();
+  syncQuickSlidersFromState();
+  syncAlternativeUI();
+  applyExperienceMode(state.experienceMode);
   renderProductsEditor();
 }
 
@@ -125,14 +246,6 @@ function applyModeUI(): void {
   byId<HTMLDivElement>('panel-mode-amount').hidden = isQuotas;
 }
 
-function updateSliderFill(slider: HTMLInputElement): void {
-  const min = Number(slider.min) || 1;
-  const max = Number(slider.max) || 1;
-  const val = Number(slider.value) || min;
-  const pct = max > min ? ((val - min) / (max - min)) * 100 : 100;
-  slider.style.setProperty('--fill', `${Math.max(0, Math.min(100, pct))}%`);
-}
-
 function parseNonNeg(id: string, fallback: number): number {
   const raw = byId<HTMLInputElement>(id).value.trim();
   if (raw === '') return fallback;
@@ -140,7 +253,7 @@ function parseNonNeg(id: string, fallback: number): number {
   return Number.isFinite(num) && num >= 0 ? num : fallback;
 }
 
-function readInputsIntoState(): void {
+function readExpertInputsIntoState(): void {
   const capital = Math.max(100, Math.min(50_000_000, parseNonNeg('capital', state.mortgage.capital)));
   const tinPercent = Math.max(0, Math.min(30, parseNonNeg('tin-rate', state.mortgage.tinPercent)));
   const remainingMonths = Math.max(
@@ -164,8 +277,13 @@ function readInputsIntoState(): void {
   };
 
   state.savings = {
-    ratePercent: Math.max(0, Math.min(50, parseNonNeg('savings-rate', state.savings.ratePercent))),
+    ...state.savings,
+    ratePercent:
+      state.savings.alternativeType === 'idle'
+        ? 0
+        : Math.max(0, Math.min(50, parseNonNeg('savings-rate', state.savings.ratePercent))),
     rateBasis: byId<HTMLSelectElement>('savings-basis').value as RateBasis,
+    taxTiming: byId<HTMLSelectElement>('tax-timing').value as TaxTiming,
     taxRatePercent: Math.max(0, Math.min(50, parseNonNeg('tax-rate', state.savings.taxRatePercent))),
     useProgressiveSpanishIrpf: byId<HTMLInputElement>('progressive-irpf').checked,
   };
@@ -183,8 +301,28 @@ function readInputsIntoState(): void {
     Math.min(remainingMonths, Number(byId<HTMLInputElement>('quota-slider').value) || 1),
   );
 
-  byId<HTMLInputElement>('tax-rate').disabled = state.savings.useProgressiveSpanishIrpf;
+  const isIdle = state.savings.alternativeType === 'idle';
+  byId<HTMLInputElement>('tax-rate').disabled = isIdle || state.savings.useProgressiveSpanishIrpf;
   byId<HTMLDivElement>('deduction-fields').hidden = !state.taxDeduction.enabled;
+
+  syncQuickSlidersFromState();
+}
+
+function selectAlternative(type: AlternativeType): void {
+  const profile = ALTERNATIVE_PROFILES[type];
+  const scenarioRate =
+    profile.scenarios?.[state.savings.marketScenario] ?? profile.defaultRatePercent;
+
+  state.savings = {
+    ...state.savings,
+    alternativeType: type,
+    ratePercent: scenarioRate,
+    taxTiming: profile.defaultTaxTiming,
+    rateBasis: 'tae',
+  };
+
+  syncFormFromState();
+  recalculate();
 }
 
 function renderProductsEditor(): void {
@@ -202,10 +340,7 @@ function renderProductsEditor(): void {
     const headField = el('div', { className: 'field' });
     const headLabel = el('label', { text: 'Producto / Bonificación' });
     const checkbox = el('input', {
-      attrs: {
-        type: 'checkbox',
-        'aria-label': `Incluir ${product.name}`,
-      },
+      attrs: { type: 'checkbox', 'aria-label': `Incluir ${product.name}` },
     }) as HTMLInputElement;
     checkbox.checked = product.enabled;
     checkbox.addEventListener('change', () => {
@@ -407,6 +542,7 @@ function renderTable(breakeven: BreakevenResult): void {
 function recalculate(): void {
   const { capital, tinPercent, remainingMonths, customMonthlyPayment, earlyRepaymentFeePercent } =
     state.mortgage;
+  const altProfile = ALTERNATIVE_PROFILES[state.savings.alternativeType];
 
   setText('remaining-months-hint', `Equivale a ${fmtMonths(remainingMonths)}.`);
 
@@ -492,6 +628,7 @@ function recalculate(): void {
 
   const savingsResult = calcSavingsReturn(extraCapital, state.savings, totalMonths);
 
+  // Card 1: Reduce term
   setText('term-benefit', fmtMoney(termNetBenefit, state.currency));
   setText('term-capital', fmtMoney(extraCapital, state.currency));
   setText('term-total-cost', fmtMoney(totalOutlay, state.currency));
@@ -504,6 +641,7 @@ function recalculate(): void {
   setText('term-new-date', termIsFullPayoff ? 'Hoy' : fmtEndDateFromNow(termNewMonths));
   setText('term-payment', termIsFullPayoff ? fmtMoney(0, state.currency) : fmtMoney(activePayment, state.currency));
 
+  // Card 2: Reduce payment
   setText('pay-benefit', fmtMoney(payNetBenefit, state.currency));
   setText('pay-capital', fmtMoney(extraCapital, state.currency));
   setText('pay-total-cost', fmtMoney(totalOutlay, state.currency));
@@ -513,10 +651,28 @@ function recalculate(): void {
   setText('pay-months', `${totalMonths} (${fmtMonths(totalMonths)})`);
   setText('pay-date', fmtEndDateFromNow(totalMonths));
 
+  // Card 3: Alternative
+  setText('sav-card-badge', altProfile.shortLabel);
+  setText(
+    'sav-card-sublabel',
+    altProfile.isEquity
+      ? 'Estimación neta histórica no garantizada (con volatilidad)'
+      : state.savings.alternativeType === 'idle'
+        ? 'Sin remuneración en el banco (pierde frente a la inflación)'
+        : 'Retorno neto compuesto en todo el plazo restante',
+  );
   setText('sav-net', fmtMoney(savingsResult.netInterest, state.currency));
   setText('sav-capital', fmtMoney(extraCapital, state.currency));
   setText('sav-gross', fmtMoney(savingsResult.grossInterest, state.currency));
   setText('sav-tax', fmtMoney(savingsResult.tax, state.currency));
+  setText(
+    'sav-tax-timing',
+    state.savings.alternativeType === 'idle'
+      ? 'Exento (0 %)'
+      : state.savings.taxTiming === 'deferred'
+        ? 'Diferida al rescate'
+        : 'Anual (IRPF)',
+  );
   setText('sav-final', fmtMoney(savingsResult.finalBalance, state.currency));
   setText('sav-effective-rate', fmtPercent(savingsResult.effectiveNetRatePercent));
   setText('sav-horizon', fmtMonths(totalMonths));
@@ -529,8 +685,9 @@ function recalculate(): void {
     dedNote.hidden = true;
   }
 
-  const diffBestAmortVsSavings = termNetBenefit - savingsResult.netInterest;
-  const amortWins = diffBestAmortVsSavings >= 0;
+  // Verdict
+  const diffBestAmortVsAlt = termNetBenefit - savingsResult.netInterest;
+  const amortWins = diffBestAmortVsAlt >= 0;
   const banner = byId('verdict-banner');
   const cardTerm = byId('card-term');
   const cardSavings = byId('card-savings');
@@ -543,25 +700,30 @@ function recalculate(): void {
     cardTerm.classList.add('is-winner');
     setText(
       'verdict-title',
-      `Amortizar (reducir plazo) supera a la cuenta en ${fmtMoney(Math.abs(diffBestAmortVsSavings), state.currency)}`,
+      `Amortizar (reducir plazo) supera a "${altProfile.shortLabel}" en ${fmtMoney(Math.abs(diffBestAmortVsAlt), state.currency)}`,
     );
     setText(
       'verdict-subtitle',
-      `Ahorras ${fmtMoney(termNetBenefit - payNetBenefit, state.currency)} más en intereses reduciendo plazo que reduciendo cuota.`,
+      state.savings.alternativeType === 'idle'
+        ? `Dejar ${fmtMoney(extraCapital, state.currency)} parado te hace perder ${fmtMoney(termNetBenefit, state.currency)} en intereses seguros.`
+        : `Ahorras ${fmtMoney(termNetBenefit - payNetBenefit, state.currency)} más reduciendo plazo que reduciendo cuota (y libre de riesgo).`,
     );
   } else {
     banner.className = 'verdict-banner winner-savings';
     cardSavings.classList.add('is-winner-savings');
     setText(
       'verdict-title',
-      `La cuenta remunerada rinde ${fmtMoney(Math.abs(diffBestAmortVsSavings), state.currency)} más`,
+      `"${altProfile.shortLabel}" proyecta ${fmtMoney(Math.abs(diffBestAmortVsAlt), state.currency)} más (neto)`,
     );
     setText(
       'verdict-subtitle',
-      `Además mantienes liquidez total de tus ${fmtMoney(extraCapital, state.currency)} mientras siga pagando ${fmtPercent(state.savings.ratePercent)} ${state.savings.rateBasis.toUpperCase()}.`,
+      altProfile.isEquity
+        ? `Estimación histórica al ${fmtPercent(state.savings.ratePercent)} anual (tributación diferida). No está garantizada: conlleva riesgo de mercado.`
+        : `Además mantienes liquidez total de tus ${fmtMoney(extraCapital, state.currency)} mientras rinda ${fmtPercent(state.savings.ratePercent)} ${state.savings.rateBasis.toUpperCase()}.`,
     );
   }
 
+  // Breakeven (O(N))
   const breakeven = findBreakevenQuota(
     lastSchedule,
     state.savings,
@@ -589,15 +751,15 @@ function recalculate(): void {
   setText(
     'breakeven-explanation',
     breakeven.breakevenQuota > 0
-      ? `Con tu hipoteca al ${fmtPercent(tinPercent)} TIN y la cuenta al ${fmtPercent(state.savings.ratePercent)} ${state.savings.rateBasis.toUpperCase()}, compensa amortizar hasta ${breakeven.breakevenQuota} cuota${breakeven.breakevenQuota !== 1 ? 's' : ''}. A partir de ahí, el capital neto rinde más en la cuenta.`
-      : `Con los parámetros actuales, la cuenta remunerada (${fmtPercent(state.savings.ratePercent)} ${state.savings.rateBasis.toUpperCase()}) supera a la amortización desde la primera cuota.`,
+      ? `Con tu hipoteca al ${fmtPercent(tinPercent)} TIN y "${altProfile.shortLabel}" al ${fmtPercent(state.savings.ratePercent)} ${state.savings.rateBasis.toUpperCase()}, compensa amortizar hasta ${breakeven.breakevenQuota} cuota${breakeven.breakevenQuota !== 1 ? 's' : ''}.`
+      : `Con los parámetros actuales, "${altProfile.shortLabel}" (${fmtPercent(state.savings.ratePercent)} ${state.savings.rateBasis.toUpperCase()}) supera el ahorro de amortizar desde la primera cuota.`,
   );
 
   const highlight =
     state.amortizationMode === 'quotas'
       ? state.numQuotas
       : Math.max(12, Math.min(totalMonths - 1, Math.round(extraCapital / Math.max(1, activePayment))));
-  renderCharts(breakeven.series, highlight, state.currency);
+  renderCharts(breakeven.series, highlight, state.currency, altProfile.shortLabel);
   if (tableExpanded) {
     renderTable(breakeven);
   }
@@ -622,7 +784,6 @@ function setupInstallExperience(): void {
     return;
   }
 
-  // Show install button immediately for iOS/Safari/mobile discovery; hide once installed.
   installBtn.hidden = false;
 
   const closeModal = () => {
@@ -680,7 +841,9 @@ function initPresets(): void {
   select.addEventListener('change', () => {
     const found = PRESETS.find((p) => p.id === select.value);
     if (!found) return;
+    const currentExpMode = state.experienceMode;
     state = cloneConfig(found.config);
+    state.experienceMode = currentExpMode;
     syncFormFromState();
     recalculate();
     showToast(`Ejemplo cargado: ${found.label}`, 'info');
@@ -688,7 +851,96 @@ function initPresets(): void {
   });
 }
 
+function bindQuickSliderPair(
+  sliderId: string,
+  numId: string,
+  applyValue: (val: number) => void,
+): void {
+  const slider = byId<HTMLInputElement>(sliderId);
+  const numInput = byId<HTMLInputElement>(numId);
+
+  slider.addEventListener('input', () => {
+    const val = Number(slider.value);
+    if (!Number.isFinite(val)) return;
+    numInput.value = String(val);
+    updateSliderFill(slider);
+    applyValue(val);
+    recalculate();
+  });
+
+  numInput.addEventListener('input', () => {
+    const raw = numInput.value.trim();
+    if (raw === '') return;
+    const val = Number(raw);
+    if (!Number.isFinite(val) || val < 0) return;
+    const min = Number(slider.min) || 0;
+    const max = Number(slider.max) || val;
+    slider.value = String(Math.min(max, Math.max(min, val)));
+    updateSliderFill(slider);
+    applyValue(val);
+    recalculate();
+  });
+}
+
 function bindEvents(): void {
+  // Experience mode switch
+  byId('tab-exp-quick').addEventListener('click', () => {
+    applyExperienceMode('quick');
+    syncQuickSlidersFromState();
+    recalculate();
+  });
+  byId('tab-exp-expert').addEventListener('click', () => {
+    applyExperienceMode('expert');
+    syncFormFromState();
+    recalculate();
+  });
+  byId('btn-go-expert').addEventListener('click', () => {
+    applyExperienceMode('expert');
+    syncFormFromState();
+    recalculate();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // Quick sliders synced to state + expert fields
+  bindQuickSliderPair('q-capital-slider', 'q-capital-num', (val) => {
+    state.mortgage.capital = Math.max(100, Math.min(50_000_000, val));
+    byId<HTMLInputElement>('capital').value = String(state.mortgage.capital);
+  });
+  bindQuickSliderPair('q-tin-slider', 'q-tin-num', (val) => {
+    state.mortgage.tinPercent = Math.max(0, Math.min(30, val));
+    byId<HTMLInputElement>('tin-rate').value = String(state.mortgage.tinPercent);
+  });
+  bindQuickSliderPair('q-years-slider', 'q-years-num', (val) => {
+    const years = Math.max(1, Math.min(50, Math.round(val)));
+    state.mortgage.remainingMonths = years * 12;
+    byId<HTMLInputElement>('remaining-months').value = String(state.mortgage.remainingMonths);
+  });
+  bindQuickSliderPair('q-amount-slider', 'q-amount-num', (val) => {
+    state.extraAmount = Math.max(0, Math.min(50_000_000, val));
+    byId<HTMLInputElement>('extra-amount').value = String(state.extraAmount);
+  });
+
+  // Alternative selector buttons
+  document.querySelectorAll<HTMLButtonElement>('.alt-card[data-alt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectAlternative(btn.dataset.alt as AlternativeType);
+    });
+  });
+
+  // Market scenarios (MSCI World / S&P 500)
+  document.querySelectorAll<HTMLButtonElement>('[data-scenario]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const scen = btn.dataset.scenario as MarketScenario;
+      const profile = ALTERNATIVE_PROFILES[state.savings.alternativeType];
+      if (!profile.scenarios) return;
+      state.savings.marketScenario = scen;
+      state.savings.ratePercent = profile.scenarios[scen];
+      syncFormFromState();
+      recalculate();
+    });
+  });
+
+  // Theme cycle
   byId('btn-theme').addEventListener('click', () => {
     const nextIdx = (THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length;
     applyTheme(THEME_ORDER[nextIdx]!);
@@ -717,6 +969,7 @@ function bindEvents(): void {
     'early-fee',
     'savings-rate',
     'savings-basis',
+    'tax-timing',
     'tax-rate',
     'progressive-irpf',
     'tax-deduction-enabled',
@@ -734,7 +987,7 @@ function bindEvents(): void {
         ? 'change'
         : 'input';
     node.addEventListener(evt, () => {
-      readInputsIntoState();
+      readExpertInputsIntoState();
       recalculate();
     });
   }
@@ -756,6 +1009,7 @@ function bindEvents(): void {
       if (!Number.isFinite(amount)) return;
       state.extraAmount = amount;
       byId<HTMLInputElement>('extra-amount').value = String(amount);
+      syncQuickSlidersFromState();
       recalculate();
     });
   });
@@ -829,7 +1083,9 @@ function bindEvents(): void {
   });
 
   byId('btn-reset-defaults').addEventListener('click', () => {
+    const keepMode = state.experienceMode;
     state = getDefaultConfig();
+    state.experienceMode = keepMode;
     applyTheme('system');
     syncFormFromState();
     recalculate();

@@ -13,6 +13,7 @@ import {
   calcSpanishProgressiveIrpf,
   toMonthlySavingsRate,
 } from '../src/engine/savings';
+import { fmtMoney, fmtNumber } from '../src/ui/format';
 import type { LinkedProduct, SavingsInput, TaxDeductionInput } from '../src/types';
 
 const NO_DEDUCTION: TaxDeductionInput = {
@@ -25,7 +26,6 @@ const NO_DEDUCTION: TaxDeductionInput = {
 describe('Mortgage French amortization engine', () => {
   it('calculates exact monthly payment for standard and 0% TIN loans', () => {
     expect(calcMonthlyPayment(120_000, 0, 120)).toBeCloseTo(1_000, 6);
-    // Standard textbook French formula: 150,000 at 2.5% TIN over 240 months
     const pmt = calcMonthlyPayment(150_000, 2.5, 240);
     expect(pmt).toBeCloseTo(794.8543, 3);
   });
@@ -91,7 +91,7 @@ describe('Mortgage French amortization engine', () => {
   });
 });
 
-describe('Savings & tax engine', () => {
+describe('Savings, index funds & tax deferral engine', () => {
   it('converts TAE accurately to monthly rate lower than TIN/12', () => {
     const taeMonthly = toMonthlySavingsRate(3.0, 'tae');
     const tinMonthly = toMonthlySavingsRate(3.0, 'tin');
@@ -102,21 +102,37 @@ describe('Savings & tax engine', () => {
   it('applies Spanish progressive IRPF brackets accurately', () => {
     expect(calcSpanishProgressiveIrpf(0)).toBe(0);
     expect(calcSpanishProgressiveIrpf(6_000)).toBeCloseTo(1_140, 2);
-    // 6,000 * 0.19 + 44,000 * 0.21 = 1,140 + 9,240 = 10,380
     expect(calcSpanishProgressiveIrpf(50_000)).toBeCloseTo(10_380, 2);
-    // + 150,000 * 0.23 = 34,500 => 44,880
     expect(calcSpanishProgressiveIrpf(200_000)).toBeCloseTo(44_880, 2);
-    // + 100,000 * 0.27 = 27,000 => 71,880
     expect(calcSpanishProgressiveIrpf(300_000)).toBeCloseTo(71_880, 2);
-    // + 50,000 * 0.30 = 15,000 => 86,880
     expect(calcSpanishProgressiveIrpf(350_000)).toBeCloseTo(86_880, 2);
   });
 
-  it('produces net interest matching flat tax withholding', () => {
+  it('returns zero gain and zero tax for idle bank money', () => {
+    const idle: SavingsInput = {
+      alternativeType: 'idle',
+      ratePercent: 5,
+      rateBasis: 'tae',
+      taxRatePercent: 19,
+      taxTiming: 'periodic',
+      marketScenario: 'historical',
+      useProgressiveSpanishIrpf: false,
+    };
+    const res = calcSavingsReturn(10_000, idle, 120);
+    expect(res.grossInterest).toBe(0);
+    expect(res.tax).toBe(0);
+    expect(res.netInterest).toBe(0);
+    expect(res.finalBalance).toBe(10_000);
+  });
+
+  it('produces net interest matching flat tax withholding for periodic accounts', () => {
     const savings: SavingsInput = {
+      alternativeType: 'savings',
       ratePercent: 3.0,
       rateBasis: 'tae',
       taxRatePercent: 19,
+      taxTiming: 'periodic',
+      marketScenario: 'historical',
       useProgressiveSpanishIrpf: false,
     };
     const res = calcSavingsReturn(10_000, savings, 12);
@@ -124,15 +140,54 @@ describe('Savings & tax engine', () => {
     expect(res.tax).toBeCloseTo(res.grossInterest * 0.19, 2);
     expect(res.netInterest).toBeCloseTo(res.grossInterest - res.tax, 2);
   });
+
+  it('shows deferred taxation (index funds) strictly beats periodic taxation over 20 years', () => {
+    const periodic: SavingsInput = {
+      alternativeType: 'savings',
+      ratePercent: 7.0,
+      rateBasis: 'tae',
+      taxRatePercent: 19,
+      taxTiming: 'periodic',
+      marketScenario: 'historical',
+      useProgressiveSpanishIrpf: false,
+    };
+    const deferred: SavingsInput = {
+      ...periodic,
+      alternativeType: 'msci_world',
+      taxTiming: 'deferred',
+    };
+    const pRes = calcSavingsReturn(10_000, periodic, 240);
+    const dRes = calcSavingsReturn(10_000, deferred, 240);
+    expect(dRes.netInterest).toBeGreaterThan(pRes.netInterest);
+    expect(dRes.tax).toBeCloseTo(dRes.grossInterest * 0.19, 2);
+  });
+
+  it('applies progressive IRPF brackets once on total gain for deferred redemption', () => {
+    const deferredProg: SavingsInput = {
+      alternativeType: 'sp500',
+      ratePercent: 8.5,
+      rateBasis: 'tae',
+      taxRatePercent: 19,
+      taxTiming: 'deferred',
+      marketScenario: 'historical',
+      useProgressiveSpanishIrpf: true,
+    };
+    const res = calcSavingsReturn(20_000, deferredProg, 240);
+    expect(res.grossInterest).toBeGreaterThan(6_000);
+    expect(res.tax).toBeCloseTo(calcSpanishProgressiveIrpf(res.grossInterest), 4);
+  });
 });
 
 describe('Breakeven engine (O(N) consistency)', () => {
-  it('matches tax deduction consistently across breakeven and individual helper', () => {
+  it('matches tax deduction and deferred tax timing consistently', () => {
     const base = generateSchedule(150_000, 2.0, 240);
     const savings: SavingsInput = {
+      alternativeType: 'savings',
       ratePercent: 3.0,
       rateBasis: 'tae',
       taxRatePercent: 19,
+      taxTiming: 'periodic',
+      marketScenario: 'historical',
       useProgressiveSpanishIrpf: false,
     };
 
@@ -153,6 +208,11 @@ describe('Breakeven engine (O(N) consistency)', () => {
       withoutDed.series.amortBenefits[0]! + expectedDed,
       6,
     );
+
+    const deferredSavings: SavingsInput = { ...savings, alternativeType: 'msci_world', taxTiming: 'deferred' };
+    const bkDeferred = findBreakevenQuota(base.schedule, deferredSavings, 0, NO_DEDUCTION);
+    const directDeferred = calcSavingsReturn(firstCap, deferredSavings, base.schedule.length).netInterest;
+    expect(bkDeferred.series.savingsBenefits[0]).toBeCloseTo(directDeferred, 4);
   });
 });
 
@@ -191,7 +251,6 @@ describe('Linked products optimizer', () => {
 
     const p1 = summary.items[0]!;
     const p2 = summary.items[1]!;
-    // Compound +0.50% TIN penalty is slightly higher than 2 * individual +0.25% penalty
     expect(summary.combinedMonthlyPenalty).toBeGreaterThanOrEqual(
       p1.monthlyPenalty + p2.monthlyPenalty - 0.01,
     );
@@ -199,5 +258,12 @@ describe('Linked products optimizer', () => {
       300 + 350 - (120 + 180 + summary.combinedAnnualPenalty),
       4,
     );
+  });
+});
+
+describe('Number formatting consistency', () => {
+  it('always displays thousands grouping dots for 4-digit numbers in es-ES', () => {
+    expect(fmtNumber(8000, 0)).toBe('8.000');
+    expect(fmtMoney(1862.86, 'EUR')).toContain('1.862,86');
   });
 });

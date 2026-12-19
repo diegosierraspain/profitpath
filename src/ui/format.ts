@@ -1,5 +1,8 @@
 import type { CurrencyCode } from '../types';
 
+// TS ES2022 lib narrows useGrouping to boolean; runtime ES Intl supports 'always'.
+const GROUP_ALWAYS = 'always' as unknown as boolean;
+
 const CURRENCY_CONFIG: Record<CurrencyCode, { locale: string; symbol: string }> = {
   EUR: { locale: 'es-ES', symbol: '€' },
   USD: { locale: 'en-US', symbol: '$' },
@@ -11,6 +14,7 @@ export function fmtNumber(num: number, decimals = 2): string {
   return new Intl.NumberFormat('es-ES', {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
+    useGrouping: GROUP_ALWAYS,
   }).format(safe);
 }
 
@@ -22,6 +26,7 @@ export function fmtMoney(num: number, currency: CurrencyCode, decimals = 2): str
     currency,
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
+    useGrouping: GROUP_ALWAYS,
   }).format(safe);
 }
 
@@ -45,7 +50,11 @@ export function fmtMonths(months: number): string {
 
 export function fmtEndDateFromNow(monthsFromNow: number): string {
   const now = new Date();
-  const target = new Date(now.getFullYear(), now.getMonth() + Math.max(0, Math.round(monthsFromNow)), 1);
+  const target = new Date(
+    now.getFullYear(),
+    now.getMonth() + Math.max(0, Math.round(monthsFromNow)),
+    1,
+  );
   return new Intl.DateTimeFormat('es-ES', { month: 'short', year: 'numeric' }).format(target);
 }
 

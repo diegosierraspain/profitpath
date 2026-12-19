@@ -59,6 +59,7 @@ export function renderCharts(
   series: BreakevenSeries,
   highlightQuota: number,
   currency: CurrencyCode,
+  alternativeShortLabel = 'Alternativa',
 ): void {
   const diffCanvas = document.getElementById('chart-per-quota') as HTMLCanvasElement | null;
   const cumCanvas = document.getElementById('chart-cumulative') as HTMLCanvasElement | null;
@@ -112,7 +113,7 @@ export function renderCharts(
               const v = item.parsed.y ?? 0;
               return v >= 0
                 ? `Amortizar gana: +${fmtMoney(v, currency)}`
-                : `Cuenta gana: +${fmtMoney(Math.abs(v), currency)}`;
+                : `${alternativeShortLabel} gana: +${fmtMoney(Math.abs(v), currency)}`;
             },
           },
         },
@@ -157,7 +158,7 @@ export function renderCharts(
           pointHoverRadius: 5,
         },
         {
-          label: 'Intereses netos cuenta',
+          label: `Retorno neto (${alternativeShortLabel})`,
           data: savingsBenefits,
           borderColor: tokens.savings,
           backgroundColor: tokens.savingsBg,
