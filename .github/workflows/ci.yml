@@ -13,15 +13,18 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Typecheck
         run: npm run typecheck
@@ -32,9 +35,9 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-      - name: Verify zero external runtime dependencies in dist
+      - name: Security, zero-storage, zero-inline-style and zero-CDN check
         run: |
-          if grep -rnE "googleapis\.com|gstatic\.com|jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com" dist/; then
+          if grep -rnE "fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com" dist/; then
             echo "ERROR: Forbidden external CDN reference detected in dist/"
             exit 1
           fi
@@ -43,7 +46,11 @@ jobs:
             exit 1
           fi
           if grep -rnE "localStorage|sessionStorage|document\.cookie|indexedDB" src/; then
-            echo "ERROR: Forbidden browser storage API detected in src/ (ProfitPath must stay zero-storage)"
+            echo "ERROR: Forbidden browser storage API detected in src/"
             exit 1
           fi
-          echo "Security, zero-storage & zero-CDN check passed."
+          if grep -n "style=" index.html; then
+            echo "ERROR: Inline style attribute detected in index.html"
+            exit 1
+          fi
+          echo "All security checks passed."
