@@ -1,5 +1,9 @@
 import './styles/main.css';
-import { findBreakevenQuota, calcTaxDeductionBenefit } from './engine/breakeven';
+import {
+  calcTaxDeductionBenefit,
+  findBreakevenQuota,
+  findClosestQuotasForAmount,
+} from './engine/breakeven';
 import { analyzeLinkedProducts } from './engine/insurance';
 import {
   analyzeReducePaymentByAmount,
@@ -80,7 +84,13 @@ function applyTheme(next: ThemeMode): void {
   if (lastBreakeven) {
     const highlight = state.amortizationMode === 'quotas' ? state.numQuotas : 12;
     const alt = ALTERNATIVE_PROFILES[state.savings.alternativeType];
-    renderCharts(lastBreakeven.series, highlight, state.currency, alt.shortLabel);
+    renderCharts(
+      lastBreakeven.series,
+      highlight,
+      lastBreakeven.breakevenQuota,
+      state.currency,
+      alt.shortLabel,
+    );
   }
 }
 
@@ -733,25 +743,43 @@ function recalculate(): void {
   lastBreakeven = breakeven;
 
   setText(
-    'bk-quotas',
-    breakeven.breakevenQuota > 0
-      ? `${breakeven.breakevenQuota} cuota${breakeven.breakevenQuota !== 1 ? 's' : ''}`
-      : 'Ninguna',
+    'bk-max-adv',
+    breakeven.maxAdvantage > 0 ? fmtMoney(breakeven.maxAdvantage, state.currency) : '—',
+  );
+  setText(
+    'bk-best-quota',
+    breakeven.bestQuota > 0
+      ? `Al amortizar ${breakeven.bestQuota} cuota${breakeven.bestQuota !== 1 ? 's' : ''}`
+      : 'No compensa amortizar',
   );
   setText(
     'bk-cost',
     breakeven.bestCost > 0 ? fmtMoney(breakeven.bestCost, state.currency) : '—',
   );
   setText(
-    'bk-max-adv',
-    breakeven.maxAdvantage > 0 ? fmtMoney(breakeven.maxAdvantage, state.currency) : '—',
+    'bk-best-quota-cost',
+    breakeven.bestQuota > 0
+      ? `Equivale a cuota ${breakeven.bestQuota}`
+      : '—',
+  );
+  setText(
+    'bk-quotas',
+    breakeven.breakevenQuota > 0
+      ? `${breakeven.breakevenQuota} cuota${breakeven.breakevenQuota !== 1 ? 's' : ''}`
+      : 'Ninguna',
+  );
+  setText(
+    'bk-breakeven-cost',
+    breakeven.breakevenCost > 0
+      ? `Hasta ${fmtMoney(breakeven.breakevenCost, state.currency)} amortizados`
+      : '—',
   );
   setText('bk-total-interest', fmtMoney(scheduleResult.totalInterest, state.currency));
 
   setText(
     'breakeven-explanation',
     breakeven.breakevenQuota > 0
-      ? `Con tu hipoteca al ${fmtPercent(tinPercent)} TIN y "${altProfile.shortLabel}" al ${fmtPercent(state.savings.ratePercent)} ${state.savings.rateBasis.toUpperCase()}, compensa amortizar hasta ${breakeven.breakevenQuota} cuota${breakeven.breakevenQuota !== 1 ? 's' : ''}.`
+      ? `La ventaja máxima (${fmtMoney(breakeven.maxAdvantage, state.currency)}) se alcanza al amortizar ${breakeven.bestQuota} cuotas (${fmtMoney(breakeven.bestCost, state.currency)}). A partir de la cuota ${breakeven.breakevenQuota} (${fmtMoney(breakeven.breakevenCost, state.currency)}) deja de compensar frente a "${altProfile.shortLabel}".`
       : `Con los parámetros actuales, "${altProfile.shortLabel}" (${fmtPercent(state.savings.ratePercent)} ${state.savings.rateBasis.toUpperCase()}) supera el ahorro de amortizar desde la primera cuota.`,
   );
 
@@ -759,7 +787,13 @@ function recalculate(): void {
     state.amortizationMode === 'quotas'
       ? state.numQuotas
       : Math.max(12, Math.min(totalMonths - 1, Math.round(extraCapital / Math.max(1, activePayment))));
-  renderCharts(breakeven.series, highlight, state.currency, altProfile.shortLabel);
+  renderCharts(
+    breakeven.series,
+    highlight,
+    breakeven.breakevenQuota,
+    state.currency,
+    altProfile.shortLabel,
+  );
   if (tableExpanded) {
     renderTable(breakeven);
   }
@@ -993,11 +1027,21 @@ function bindEvents(): void {
   }
 
   byId('tab-mode-quotas').addEventListener('click', () => {
+    if (state.amortizationMode === 'amount' && lastSchedule.length > 1) {
+      state.numQuotas = findClosestQuotasForAmount(lastSchedule, state.extraAmount);
+      byId<HTMLInputElement>('quota-slider').value = String(state.numQuotas);
+    }
     state.amortizationMode = 'quotas';
     applyModeUI();
     recalculate();
   });
   byId('tab-mode-amount').addEventListener('click', () => {
+    if (state.amortizationMode === 'quotas' && lastSchedule.length > 1) {
+      const qRes = analyzeReduceTermByQuotas(lastSchedule, state.numQuotas);
+      state.extraAmount = Math.round(qRes.capitalCost * 100) / 100;
+      byId<HTMLInputElement>('extra-amount').value = String(state.extraAmount);
+      syncQuickSlidersFromState();
+    }
     state.amortizationMode = 'amount';
     applyModeUI();
     recalculate();

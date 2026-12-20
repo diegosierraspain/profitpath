@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { calcTaxDeductionBenefit, findBreakevenQuota } from '../src/engine/breakeven';
+import {
+  calcTaxDeductionBenefit,
+  findBreakevenQuota,
+  findClosestQuotasForAmount,
+} from '../src/engine/breakeven';
 import { analyzeLinkedProducts } from '../src/engine/insurance';
 import {
   analyzeReducePaymentByAmount,
@@ -213,6 +217,30 @@ describe('Breakeven engine (O(N) consistency)', () => {
     const bkDeferred = findBreakevenQuota(base.schedule, deferredSavings, 0, NO_DEDUCTION);
     const directDeferred = calcSavingsReturn(firstCap, deferredSavings, base.schedule.length).netInterest;
     expect(bkDeferred.series.savingsBenefits[0]).toBeCloseTo(directDeferred, 4);
+  });
+
+  it('separates bestQuota (optimal advantage) from breakevenQuota (last profitable) and syncs amount to quotas', () => {
+    const base = generateSchedule(180_000, 3.2, 264);
+    const savings: SavingsInput = {
+      alternativeType: 'savings',
+      ratePercent: 2.5,
+      rateBasis: 'tae',
+      taxRatePercent: 19,
+      taxTiming: 'periodic',
+      marketScenario: 'historical',
+      useProgressiveSpanishIrpf: false,
+    };
+    const bk = findBreakevenQuota(base.schedule, savings, 0, NO_DEDUCTION);
+    expect(bk.bestQuota).toBeGreaterThan(0);
+    expect(bk.breakevenQuota).toBeGreaterThan(bk.bestQuota);
+    expect(bk.bestCost).toBeCloseTo(bk.series.cumulativeCapitals[bk.bestQuota - 1]!, 4);
+    expect(bk.breakevenCost).toBeCloseTo(bk.series.cumulativeCapitals[bk.breakevenQuota - 1]!, 4);
+    expect(bk.maxAdvantage).toBeCloseTo(bk.series.diffs[bk.bestQuota - 1]!, 4);
+
+    const closest = findClosestQuotasForAmount(base.schedule, 15_000);
+    expect(closest).toBeGreaterThan(12);
+    const approxCapital = bk.series.cumulativeCapitals[closest - 1]!;
+    expect(Math.abs(approxCapital - 15_000)).toBeLessThan(600);
   });
 });
 

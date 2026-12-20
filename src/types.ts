@@ -137,6 +137,8 @@ export interface BreakevenSeries {
 
 export interface BreakevenResult {
   breakevenQuota: number;
+  breakevenCost: number;
+  bestQuota: number;
   maxAdvantage: number;
   bestCost: number;
   series: BreakevenSeries;

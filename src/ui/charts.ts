@@ -58,6 +58,7 @@ function readThemeTokens(): {
 export function renderCharts(
   series: BreakevenSeries,
   highlightQuota: number,
+  breakevenQuota: number,
   currency: CurrencyCode,
   alternativeShortLabel = 'Alternativa',
 ): void {
@@ -74,7 +75,9 @@ export function renderCharts(
     chartCumulative = null;
   }
 
-  const maxShow = Math.min(series.quotas.length, Math.max(highlightQuota * 2, 48));
+  const breakevenRange =
+    breakevenQuota > 0 ? breakevenQuota + Math.max(12, Math.round(breakevenQuota * 0.08)) : 0;
+  const maxShow = Math.min(series.quotas.length, Math.max(highlightQuota * 2, breakevenRange, 48));
   if (maxShow <= 0) return;
 
   const labels = series.quotas.slice(0, maxShow);

@@ -55,6 +55,8 @@ export function findBreakevenQuota(
   if (totalMonths <= 1) {
     return {
       breakevenQuota: 0,
+      breakevenCost: 0,
+      bestQuota: 0,
       maxAdvantage: 0,
       bestCost: 0,
       series: {
@@ -86,6 +88,8 @@ export function findBreakevenQuota(
   let cumCapital = 0;
   let cumInterest = 0;
   let breakevenQuota = 0;
+  let breakevenCost = 0;
+  let bestQuota = 0;
   let maxAdvantage = 0;
   let bestCost = 0;
 
@@ -118,15 +122,19 @@ export function findBreakevenQuota(
 
     if (diff > 0) {
       breakevenQuota = n;
+      breakevenCost = cumCapital;
       if (diff > maxAdvantage) {
         maxAdvantage = diff;
         bestCost = cumCapital;
+        bestQuota = n;
       }
     }
   }
 
   return {
     breakevenQuota,
+    breakevenCost,
+    bestQuota,
     maxAdvantage,
     bestCost,
     series: {
@@ -139,4 +147,32 @@ export function findBreakevenQuota(
       deductionBenefits,
     },
   };
+}
+
+/**
+ * Returns the quota count (1..schedule.length-1) whose cumulative amortized principal
+ * is closest to the specified lump-sum amount. Used to keep "amount" and "quotas" modes synced.
+ */
+export function findClosestQuotasForAmount(schedule: ScheduleRow[], amount: number): number {
+  const limit = Math.max(0, schedule.length - 1);
+  if (limit === 0) return 1;
+  if (!Number.isFinite(amount) || amount <= 0) return 1;
+
+  let cumCapital = 0;
+  let bestN = 1;
+  let bestDiff = Number.POSITIVE_INFINITY;
+
+  for (let i = 0; i < limit; i++) {
+    cumCapital += schedule[i]!.principal;
+    const diff = Math.abs(cumCapital - amount);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestN = i + 1;
+    }
+    if (cumCapital >= amount && diff > bestDiff) {
+      break;
+    }
+  }
+
+  return bestN;
 }

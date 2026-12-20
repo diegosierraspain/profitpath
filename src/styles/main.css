@@ -862,6 +862,12 @@ body {
   color: var(--text-secondary);
 }
 
+.kpi-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .kpi-value {
   font-size: 1.15rem;
   font-weight: 800;
