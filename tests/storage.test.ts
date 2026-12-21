@@ -104,16 +104,85 @@ describe('Storage sanitizer & JSON import security', () => {
     expect(invalid.savings.marketScenario).toBe('historical');
   });
 
+  it('validates v3.0 fixed/variable, mixed split and hasLinkedProducts fields', () => {
+    const v3 = sanitizeConfig({
+      hasLinkedProducts: true,
+      mortgage: {
+        mortgageType: 'variable',
+        euriborPercent: 2.35,
+        spreadPercent: 0.9,
+        tinPercent: 1.0,
+      },
+      savings: {
+        alternativeType: 'mixed',
+        equitySplitPercent: 35,
+        equityIndex: 'sp500',
+        equityRatePercent: 8.5,
+      },
+    });
+    expect(v3.hasLinkedProducts).toBe(true);
+    expect(v3.mortgage.mortgageType).toBe('variable');
+    expect(v3.mortgage.tinPercent).toBeCloseTo(3.25, 4);
+    expect(v3.savings.alternativeType).toBe('mixed');
+    expect(v3.savings.equitySplitPercent).toBe(35);
+    expect(v3.savings.equityIndex).toBe('sp500');
+    expect(v3.savings.equityRatePercent).toBe(8.5);
+
+    const clamped = sanitizeConfig({
+      mortgage: { mortgageType: 'weird', euriborPercent: 99, spreadPercent: -5 },
+      savings: { equitySplitPercent: 150, equityIndex: 'nasdaq', equityRatePercent: -2 },
+    });
+    expect(clamped.mortgage.mortgageType).toBe('fixed');
+    expect(clamped.mortgage.euriborPercent).toBe(20);
+    expect(clamped.mortgage.spreadPercent).toBe(0);
+    expect(clamped.savings.equitySplitPercent).toBe(100);
+    expect(clamped.savings.equityIndex).toBe('msci_world');
+    expect(clamped.savings.equityRatePercent).toBe(0);
+  });
+
+  it('maintains backward compatibility with v2.2 JSON payloads', () => {
+    const v22 = JSON.stringify({
+      app: 'profitpath',
+      version: '2.2.0',
+      config: {
+        currency: 'EUR',
+        mortgage: { capital: 175000, tinPercent: 2.8, remainingMonths: 240 },
+        savings: { alternativeType: 'savings', ratePercent: 2.5 },
+        linkedProducts: [
+          { id: 'p1', name: 'Vida', enabled: true, bankAnnualCost: 300, externalAnnualCost: 120, tinPenaltyPercent: 0.2 },
+        ],
+      },
+    });
+    const res = parseConfigJson(v22);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.config.mortgage.mortgageType).toBe('fixed');
+      expect(res.config.mortgage.tinPercent).toBe(2.8);
+      expect(res.config.hasLinkedProducts).toBe(true);
+    }
+  });
+
   it('round-trips exported JSON cleanly', () => {
     const cfg = getDefaultConfig();
     cfg.currency = 'GBP';
     cfg.mortgage.capital = 225_000;
+    cfg.mortgage.mortgageType = 'variable';
+    cfg.mortgage.euriborPercent = 2.5;
+    cfg.mortgage.spreadPercent = 0.75;
+    cfg.savings.alternativeType = 'mixed';
+    cfg.savings.equitySplitPercent = 30;
+    cfg.hasLinkedProducts = true;
     const exported = serializeConfigExport(cfg);
     const imported = parseConfigJson(exported);
     expect(imported.ok).toBe(true);
     if (imported.ok) {
       expect(imported.config.currency).toBe('GBP');
       expect(imported.config.mortgage.capital).toBe(225_000);
+      expect(imported.config.mortgage.mortgageType).toBe('variable');
+      expect(imported.config.mortgage.tinPercent).toBeCloseTo(3.25, 4);
+      expect(imported.config.savings.alternativeType).toBe('mixed');
+      expect(imported.config.savings.equitySplitPercent).toBe(30);
+      expect(imported.config.hasLinkedProducts).toBe(true);
       expect(imported.config.linkedProducts).toHaveLength(cfg.linkedProducts.length);
     }
   });

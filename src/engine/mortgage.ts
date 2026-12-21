@@ -1,4 +1,5 @@
 import type {
+  MortgageInput,
   ReducePaymentByAmountResult,
   ReduceTermByAmountResult,
   ReduceTermByQuotasResult,
@@ -7,6 +8,21 @@ import type {
 } from '../types';
 
 const EPSILON = 0.01;
+
+/**
+ * Return the active annual TIN percentage taking fixed vs. variable
+ * (Euríbor + differential) mortgage mode into account.
+ */
+export function getEffectiveTinPercent(
+  mortgage: Pick<MortgageInput, 'mortgageType' | 'tinPercent' | 'euriborPercent' | 'spreadPercent'>,
+): number {
+  const raw =
+    mortgage.mortgageType === 'variable'
+      ? mortgage.euriborPercent + mortgage.spreadPercent
+      : mortgage.tinPercent;
+  if (!Number.isFinite(raw)) return 0;
+  return Math.min(30, Math.max(0, Math.round(raw * 1000) / 1000));
+}
 
 /**
  * Calculate the constant monthly payment under the French amortization system.

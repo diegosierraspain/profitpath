@@ -5,7 +5,7 @@ import type {
   TaxDeductionBenefit,
   TaxDeductionInput,
 } from '../types';
-import { calcFlatSavingsMultiplier, calcSavingsReturn } from './savings';
+import { calcFlatSavingsMultiplier, calcMixedFlatMultiplier, calcSavingsReturn } from './savings';
 
 /**
  * Calculate the optional annual tax deduction benefit (e.g. Spanish pre-2013 primary residence).
@@ -72,18 +72,22 @@ export function findBreakevenQuota(
   }
 
   const feeRatio = Math.max(0, feeRatePercent) / 100;
-  const isIdle = savings.alternativeType === 'idle' || savings.ratePercent <= 0;
+  const isIdle =
+    savings.alternativeType === 'idle' ||
+    (savings.alternativeType !== 'mixed' && savings.ratePercent <= 0);
   const flatMultiplier = isIdle
     ? 0
     : savings.useProgressiveSpanishIrpf
       ? null
-      : calcFlatSavingsMultiplier(
-          savings.ratePercent,
-          savings.rateBasis,
-          savings.taxRatePercent,
-          totalMonths,
-          savings.taxTiming,
-        );
+      : savings.alternativeType === 'mixed'
+        ? calcMixedFlatMultiplier(savings, totalMonths)
+        : calcFlatSavingsMultiplier(
+            savings.ratePercent,
+            savings.rateBasis,
+            savings.taxRatePercent,
+            totalMonths,
+            savings.taxTiming,
+          );
 
   let cumCapital = 0;
   let cumInterest = 0;

@@ -2,9 +2,11 @@ import type {
   AlternativeType,
   AmortizationInputMode,
   CurrencyCode,
+  EquityIndexType,
   ExperienceMode,
   LinkedProduct,
   MarketScenario,
+  MortgageRateType,
   RateBasis,
   SimulatorConfig,
   TaxTiming,
@@ -20,7 +22,15 @@ const VALID_EXPERIENCE = new Set<ExperienceMode>(['quick', 'expert']);
 const VALID_CURRENCIES = new Set<CurrencyCode>(['EUR', 'USD', 'GBP']);
 const VALID_MODES = new Set<AmortizationInputMode>(['quotas', 'amount']);
 const VALID_RATE_BASIS = new Set<RateBasis>(['tae', 'tin']);
-const VALID_ALTERNATIVES = new Set<AlternativeType>(['idle', 'savings', 'msci_world', 'sp500']);
+const VALID_MORTGAGE_TYPES = new Set<MortgageRateType>(['fixed', 'variable']);
+const VALID_EQUITY_INDICES = new Set<EquityIndexType>(['msci_world', 'sp500']);
+const VALID_ALTERNATIVES = new Set<AlternativeType>([
+  'idle',
+  'savings',
+  'msci_world',
+  'sp500',
+  'mixed',
+]);
 const VALID_TAX_TIMING = new Set<TaxTiming>(['periodic', 'deferred']);
 const VALID_SCENARIOS = new Set<MarketScenario>(['conservative', 'historical', 'optimistic']);
 const VALID_THEMES = new Set<ThemeMode>(['system', 'dark', 'light']);
@@ -107,6 +117,23 @@ export function sanitizeConfig(raw: unknown): SimulatorConfig {
   const mortgageRaw = isPlainRecord(safeGet(raw, 'mortgage'))
     ? (safeGet(raw, 'mortgage') as Record<string, unknown>)
     : {};
+  const mortgageTypeRaw = safeGet(mortgageRaw, 'mortgageType');
+  const mortgageType: MortgageRateType =
+    typeof mortgageTypeRaw === 'string' && VALID_MORTGAGE_TYPES.has(mortgageTypeRaw as MortgageRateType)
+      ? (mortgageTypeRaw as MortgageRateType)
+      : defaults.mortgage.mortgageType;
+  const euriborPercent = clampFinite(
+    safeGet(mortgageRaw, 'euriborPercent'),
+    defaults.mortgage.euriborPercent,
+    0,
+    20,
+  );
+  const spreadPercent = clampFinite(
+    safeGet(mortgageRaw, 'spreadPercent'),
+    defaults.mortgage.spreadPercent,
+    0,
+    10,
+  );
   const customPayRaw = safeGet(mortgageRaw, 'customMonthlyPayment');
   const customMonthlyPayment =
     customPayRaw === null || customPayRaw === undefined || customPayRaw === ''
@@ -144,6 +171,12 @@ export function sanitizeConfig(raw: unknown): SimulatorConfig {
       ? (scenRaw as MarketScenario)
       : defaults.savings.marketScenario;
 
+  const eqIdxRaw = safeGet(savingsRaw, 'equityIndex');
+  const equityIndex: EquityIndexType =
+    typeof eqIdxRaw === 'string' && VALID_EQUITY_INDICES.has(eqIdxRaw as EquityIndexType)
+      ? (eqIdxRaw as EquityIndexType)
+      : defaults.savings.equityIndex;
+
   const taxDedRaw = isPlainRecord(safeGet(raw, 'taxDeduction'))
     ? (safeGet(raw, 'taxDeduction') as Record<string, unknown>)
     : {};
@@ -172,6 +205,23 @@ export function sanitizeConfig(raw: unknown): SimulatorConfig {
     600,
   );
 
+  const hasLinkedRaw = safeGet(raw, 'hasLinkedProducts');
+  const hasLinkedProducts =
+    typeof hasLinkedRaw === 'boolean'
+      ? hasLinkedRaw
+      : Array.isArray(productsRaw)
+        ? linkedProducts.some((p) => p.enabled)
+        : defaults.hasLinkedProducts;
+
+  const baseTin = clampFinite(
+    safeGet(mortgageRaw, 'tinPercent'),
+    defaults.mortgage.tinPercent,
+    0,
+    30,
+  );
+  const tinPercent =
+    mortgageType === 'variable' ? Math.min(30, Math.max(0, euriborPercent + spreadPercent)) : baseTin;
+
   return {
     experienceMode,
     currency,
@@ -184,18 +234,16 @@ export function sanitizeConfig(raw: unknown): SimulatorConfig {
     ),
     extraAmount: clampFinite(safeGet(raw, 'extraAmount'), defaults.extraAmount, 0, 50_000_000),
     mortgage: {
+      mortgageType,
       capital: clampFinite(
         safeGet(mortgageRaw, 'capital'),
         defaults.mortgage.capital,
         100,
         50_000_000,
       ),
-      tinPercent: clampFinite(
-        safeGet(mortgageRaw, 'tinPercent'),
-        defaults.mortgage.tinPercent,
-        0,
-        30,
-      ),
+      tinPercent,
+      euriborPercent,
+      spreadPercent,
       remainingMonths,
       customMonthlyPayment,
       earlyRepaymentFeePercent: clampFinite(
@@ -226,6 +274,19 @@ export function sanitizeConfig(raw: unknown): SimulatorConfig {
         safeGet(savingsRaw, 'useProgressiveSpanishIrpf'),
         defaults.savings.useProgressiveSpanishIrpf,
       ),
+      equitySplitPercent: clampFinite(
+        safeGet(savingsRaw, 'equitySplitPercent'),
+        defaults.savings.equitySplitPercent,
+        0,
+        100,
+      ),
+      equityIndex,
+      equityRatePercent: clampFinite(
+        safeGet(savingsRaw, 'equityRatePercent'),
+        defaults.savings.equityRatePercent,
+        0,
+        50,
+      ),
     },
     taxDeduction: {
       enabled: sanitizeBoolean(safeGet(taxDedRaw, 'enabled'), defaults.taxDeduction.enabled),
@@ -248,6 +309,7 @@ export function sanitizeConfig(raw: unknown): SimulatorConfig {
         1_000_000,
       ),
     },
+    hasLinkedProducts,
     linkedProducts,
   };
 }
@@ -291,7 +353,7 @@ export function serializeConfigExport(config: SimulatorConfig): string {
   return JSON.stringify(
     {
       app: 'profitpath',
-      version: '2.2.0',
+      version: '3.0.0',
       exportedAt: new Date().toISOString(),
       config: cloneConfig(config),
     },

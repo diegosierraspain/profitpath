@@ -64,6 +64,20 @@ export const ALTERNATIVE_PROFILES: Record<AlternativeType, AlternativeProfile> =
       optimistic: 10.5,
     },
   },
+  mixed: {
+    type: 'mixed',
+    label: 'Mixto (Remunerada + Bolsa)',
+    shortLabel: 'Mixto',
+    subtitle: 'Parte segura + parte bolsa',
+    defaultRatePercent: 2.5,
+    defaultTaxTiming: 'periodic',
+    isEquity: true,
+    scenarios: {
+      conservative: 5.0,
+      historical: 7.0,
+      optimistic: 9.0,
+    },
+  },
 };
 
 export const SCENARIO_LABELS: Record<MarketScenario, string> = {
@@ -142,6 +156,68 @@ export function calcSavingsReturn(
       tax: 0,
       netInterest: 0,
       effectiveNetRatePercent: 0,
+    };
+  }
+
+  if (savings.alternativeType === 'mixed') {
+    const eqWeight = Math.min(100, Math.max(0, savings.equitySplitPercent ?? 40)) / 100;
+    const eqCapital = capital * eqWeight;
+    const savCapital = capital - eqCapital;
+    const eqIndex = savings.equityIndex ?? 'msci_world';
+    const eqRate = Number.isFinite(savings.equityRatePercent) ? Math.max(0, savings.equityRatePercent) : 7.0;
+
+    const savRes = calcSavingsReturn(
+      savCapital,
+      {
+        ...savings,
+        alternativeType: 'savings',
+        taxTiming: 'periodic',
+      },
+      months,
+    );
+    const eqRes = calcSavingsReturn(
+      eqCapital,
+      {
+        ...savings,
+        alternativeType: eqIndex,
+        ratePercent: eqRate,
+        rateBasis: 'tae',
+        taxTiming: 'deferred',
+      },
+      months,
+    );
+
+    const grossInterest = savRes.grossInterest + eqRes.grossInterest;
+    const tax = savRes.tax + eqRes.tax;
+    const netInterest = savRes.netInterest + eqRes.netInterest;
+    const finalBalance = capital + netInterest;
+    const totalMonths = Math.round(months);
+    const effectiveAnnualFactor =
+      capital > 0 && totalMonths > 0 ? Math.pow(finalBalance / capital, 12 / totalMonths) - 1 : 0;
+    const effectiveNetRatePercent = Number.isFinite(effectiveAnnualFactor)
+      ? effectiveAnnualFactor * 100
+      : 0;
+
+    return {
+      finalBalance,
+      grossInterest,
+      tax,
+      netInterest,
+      effectiveNetRatePercent,
+      savingsSlice: {
+        capital: savCapital,
+        grossInterest: savRes.grossInterest,
+        tax: savRes.tax,
+        netInterest: savRes.netInterest,
+        finalBalance: savRes.finalBalance,
+      },
+      equitySlice: {
+        capital: eqCapital,
+        grossInterest: eqRes.grossInterest,
+        tax: eqRes.tax,
+        netInterest: eqRes.netInterest,
+        finalBalance: eqRes.finalBalance,
+      },
     };
   }
 
@@ -242,4 +318,29 @@ export function calcFlatSavingsMultiplier(
   }
   const netMonthlyRate = monthlyRate * (1 - safeTax);
   return Math.pow(1 + netMonthlyRate, roundedMonths) - 1;
+}
+
+/**
+ * Weighted flat-tax net growth multiplier for a mixed portfolio
+ * (remunerated account periodic + equity index deferred).
+ */
+export function calcMixedFlatMultiplier(savings: SavingsInput, months: number): number {
+  const eqWeight = Math.min(100, Math.max(0, savings.equitySplitPercent ?? 40)) / 100;
+  const savWeight = 1 - eqWeight;
+  const eqRate = Number.isFinite(savings.equityRatePercent) ? Math.max(0, savings.equityRatePercent) : 7.0;
+  const savMult = calcFlatSavingsMultiplier(
+    savings.ratePercent,
+    savings.rateBasis,
+    savings.taxRatePercent,
+    months,
+    'periodic',
+  );
+  const eqMult = calcFlatSavingsMultiplier(
+    eqRate,
+    'tae',
+    savings.taxRatePercent,
+    months,
+    'deferred',
+  );
+  return savWeight * savMult + eqWeight * eqMult;
 }

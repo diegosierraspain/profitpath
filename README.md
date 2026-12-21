@@ -2,34 +2,30 @@
 
 > *El camino más rentable para tu dinero.*
 
-Simulador financiero **100% local, privado y multi-dispositivo** para comparar con rigor matemático qué conviene más con tus ahorros: **amortizar hipoteca** (reduciendo plazo o cuota en sistema francés) frente a mantener el dinero en una **cuenta remunerada**, además de analizar el coste real de cancelar **productos vinculados** (seguros y bonificaciones).
+Simulador financiero **local, privado y multi-dispositivo** para comparar qué conviene más con tus ahorros: **amortizar hipoteca** (fija o variable con *Euríbor + Diferencial*, reduciendo plazo o cuota en sistema francés) frente a **cuenta remunerada**, **bolsa indexada** o un **reparto mixto**, además de revisar el ahorro real de tus **seguros vinculados**.
 
-> **Privacidad por diseño:** todos los cálculos se ejecutan en tu dispositivo. Sin backend, sin cookies de seguimiento, sin analíticas y sin llamadas a servidores externos ni CDNs.
+> **Privacidad por diseño:** todos los cálculos (incluida la generación del informe PDF) se ejecutan en tu dispositivo. Sin backend, sin cookies de seguimiento, sin analíticas y sin llamadas a servidores externos ni CDNs.
 
 ---
 
-## Características principales
+## Características principales (v3.0)
 
-- **Doble modo de uso (`Modo Rápido` | `Modo Experto`):**
-  - **Modo Rápido:** 4 sliders táctiles sincronizados con entrada numérica (*capital, interés TIN, años restantes, dinero disponible*) + selector de destino en 1 toque.
-  - **Modo Experto:** control total de meses exactos, cuota manual, comisión de amortización, `TAE ↔ TIN`, tramos progresivos IRPF (19%–30%), deducción fiscal opcional, escenarios de bolsa, tabla cuota a cuota y optimizador de productos vinculados.
-- **4 alternativas comparables con fiscalidad real y avisos honestos:**
-  - **Parado en el banco (0 %)** — muestra el coste de oportunidad de no mover el dinero.
-  - **Cuenta remunerada** — tributación anual/periódica IRPF (con aviso explícito de declaración anual a Hacienda).
-  - **MSCI World (~7 % hist.)** y **S&P 500 (~8,5 % hist.)** — escenarios *Conservador / Histórico / Optimista*, **diferimiento fiscal real** (compone en bruto y tributa al reembolso final) y aviso claro de riesgo y volatilidad de renta variable.
-- **Comparativa a 3 bandas en tiempo real:**
-  - **Reducir plazo** (ahorro seguro, acorta vencimiento).
-  - **Reducir cuota** (ahorro seguro, alivio mensual).
-  - **Alternativa seleccionada** (compuesto neto con impuestos aplicados según corresponda).
-- **Punto de corte (`O(N)`) y gráficos interactivos:**
-  - Calcula hasta qué cuota compensa amortizar frente a ahorrar, con gráficas locales de Chart.js adaptadas al tema claro/oscuro.
-- **Optimizador personalizable de productos vinculados:**
-  - Añade, edita, activa/desactiva o elimina seguros/bonificaciones y comprueba la penalización exacta individual **y compuesta** al cancelarlos.
-- **Escenarios y portabilidad manual (0 almacenamiento):**
-  - Ejemplos precargados anónimos (*Estándar*, *Tipo Alto*, *Tramo Final*).
-  - **Cero guardado en navegador:** tus cifras viven únicamente en memoria RAM y desaparecen al cerrar la pestaña. Si quieres conservar una simulación, puedes exportar/importar un archivo **JSON** manualmente.
-- **Multi-dispositivo y app móvil (PWA):**
-  - Responsive (*mobile-first*), soporte `EUR (€)`, `USD ($)`, `GBP (£)`, tema *Sistema / Oscuro / Claro*, vista de impresión/PDF (`@media print`) y botón **Instalar app** (iOS/Android/Desktop) sin tiendas ni descargas de APK.
+- **Doble experiencia (`Guiado` | `Completo`) con diseño Apple Liquid Glass (claro y oscuro):**
+  - **Modo Guiado (1 pregunta por pantalla):** pensado para móvil y cualquier edad, con botones grandes, iconos claros, controles circulares `−`/`+`, navegación inferior flotante y **chips de «Reafinar»** desde el resultado para corregir cualquier dato en 1 toque.
+  - **Modo Completo (escritorio y usuarios avanzados):** panel visual con sliders, `TAE ↔ TIN`, cuota manual, tramos progresivos IRPF (19%–30%), deducción fiscal opcional, **punto de corte (`O(N)`)**, gráficos y tabla cuota a cuota.
+- **Hipoteca Fija o Variable:**
+  - En modo **Variable**, ajusta **Euríbor + Diferencial** por separado y obtén al instante el tipo efectivo aplicado.
+- **5 destinos comparables con fiscalidad real:**
+  - **En la cuenta (0 %)** — coste de oportunidad frente a la inflación.
+  - **Cuenta remunerada** — tributación anual IRPF (con aviso de declaración anual a Hacienda).
+  - **MSCI World** y **S&P 500** — escenarios *Conservador / Histórico / Optimista*, diferimiento fiscal real y aviso de riesgo de renta variable.
+  - **Mixto (Remunerada + Bolsa)** — barra visual interactiva para repartir tu capital en dos cestas y ver el retorno combinado y desglosado.
+- **Optimizador individual de seguros vinculados:**
+  - Paso Sí/No y tarjetas individuales (Vida, Hogar, Alarma, etc.) con comparativa Banco vs. Externo, subida de TIN y penalización conjunta exacta.
+- **Informe PDF descargable al instante:**
+  - Botón **Descargar PDF** al final del resultado que genera un A4 limpio en tu dispositivo con veredicto, comparativa a 3 bandas, **gráfico incrustado**, seguros activos y avisos legales.
+- **Portabilidad JSON y PWA instalable:**
+  - Exportación/importación manual de escenarios JSON (compatible con v2.2), soporte `EUR (€)`, `USD ($)`, `GBP (£)` e instalable como app en iOS, Android y escritorio.
 
 ---
 
@@ -37,14 +33,15 @@ Simulador financiero **100% local, privado y multi-dispositivo** para comparar c
 
 - **Frontend:** TypeScript estricto + Vite + Chart.js (empaquetado localmente, *tree-shaken*).
 - **Motor puro sin DOM (`src/engine/`):** funciones deterministas verificadas con **Vitest**.
-- **Validación estricta sin almacenamiento (`src/state/storage.ts`):** cero `localStorage`/`sessionStorage`/cookies/`indexedDB`; sanitización contra *prototype pollution*, límites numéricos y tope de tamaño en importaciones JSON.
+- **PDF nativo sin dependencias (`src/ui/pdf.ts`):** generador binario PDF 1.4 con *WinAnsiEncoding* y gráficos JPEG incrustados en cliente.
+- **Validación estricta sin almacenamiento (`src/state/storage.ts`):** cero `localStorage`/`sessionStorage`/cookies/`indexedDB`; sanitización contra *prototype pollution*, límites numéricos y tope de tamaño en JSON.
 - **Seguridad:** CSP estricta sin `unsafe-inline`, cero `innerHTML` en `src/`, cabeceras de seguridad en Nginx y contenedor Docker sin privilegios.
 
 ---
 
 ## Uso local (desarrollo)
 
-Requisitos: Node.js `>= 20`.
+Requisitos: Node.js `>= 22.12`.
 
 ```bash
 npm install
@@ -62,27 +59,15 @@ npm run preview     # Previsualización local del build
 
 ---
 
-## Despliegue en cualquier plataforma
+## Despliegue
 
-### 1. GitHub Pages (gratis y automático)
-El repositorio incluye `.github/workflows/pages.yml`. Solo tienes que activar **Settings → Pages → Source: GitHub Actions** y cada push a `main` ejecutará los tests, compilará y publicará la app.
-
-### 2. Cloudflare Pages / Netlify / hosting estático
-- **Build command:** `npm run build`
-- **Output directory:** `dist`
-- La app usa `base: './'`, por lo que funciona tanto en dominio raíz como en subrutas (`/profitpath/`).
-
-### 3. Docker (Synology, Proxmox, VPS o servidor local)
-```bash
-docker compose up -d --build
-```
-La app estará disponible en `http://localhost:8080` en un contenedor `nginx-unprivileged` de solo lectura (`read_only: true`, `cap_drop: [ALL]`).
-
-### 4. Instalación como App (PWA)
-Abre la URL desplegada en Safari (iOS), Chrome (Android) o navegador de escritorio y selecciona **Añadir a pantalla de inicio / Instalar app**. Funciona también sin conexión.
+- **GitHub Pages:** workflows `.github/workflows/ci.yml` y `.github/workflows/pages.yml` con auditoría completa de dependencias (`npm audit --audit-level=high`), tests y despliegue automático desde `main`.
+- **Cloudflare Pages / Netlify / hosting estático:** Build `npm run build` · Output `dist` (`base: './'`).
+- **Docker:** `docker compose up -d --build` (`nginx-unprivileged`, `read_only: true`, `cap_drop: [ALL]`).
+- **PWA móvil:** desde Safari (iOS) o Chrome (Android), selecciona *Añadir a pantalla de inicio / Instalar app*.
 
 ---
 
 ## Aviso legal
 
-ProfitPath se distribuye bajo licencia [MIT](./LICENSE) con fines exclusivamente educativos e informativos. No constituye asesoramiento financiero, hipotecario ni fiscal. Verifica siempre las condiciones exactas de tu escritura o con un profesional antes de tomar decisiones económicas.
+ProfitPath se distribuye bajo licencia [MIT](./LICENSE) con fines exclusivamente educativos e informativos. No constituye asesoramiento financiero, hipotecario ni fiscal. Verifica siempre las condiciones de tu escritura o con un profesional antes de tomar decisiones económicas.

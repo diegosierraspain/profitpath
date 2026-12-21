@@ -6,7 +6,13 @@ export type AmortizationInputMode = 'quotas' | 'amount';
 
 export type RateBasis = 'tae' | 'tin';
 
-export type AlternativeType = 'idle' | 'savings' | 'msci_world' | 'sp500';
+export type MortgageRateType = 'fixed' | 'variable';
+
+export type EquityIndexType = 'msci_world' | 'sp500';
+
+export type WizardStep = 1 | 2 | 3 | 4 | 5 | 6;
+
+export type AlternativeType = 'idle' | 'savings' | 'msci_world' | 'sp500' | 'mixed';
 
 export type TaxTiming = 'periodic' | 'deferred';
 
@@ -15,8 +21,11 @@ export type MarketScenario = 'conservative' | 'historical' | 'optimistic';
 export type ThemeMode = 'system' | 'dark' | 'light';
 
 export interface MortgageInput {
+  mortgageType: MortgageRateType;
   capital: number;
   tinPercent: number;
+  euriborPercent: number;
+  spreadPercent: number;
   remainingMonths: number;
   customMonthlyPayment: number | null;
   earlyRepaymentFeePercent: number;
@@ -30,6 +39,9 @@ export interface SavingsInput {
   taxTiming: TaxTiming;
   marketScenario: MarketScenario;
   useProgressiveSpanishIrpf: boolean;
+  equitySplitPercent: number;
+  equityIndex: EquityIndexType;
+  equityRatePercent: number;
 }
 
 export interface TaxDeductionInput {
@@ -57,6 +69,7 @@ export interface SimulatorConfig {
   mortgage: MortgageInput;
   savings: SavingsInput;
   taxDeduction: TaxDeductionInput;
+  hasLinkedProducts: boolean;
   linkedProducts: LinkedProduct[];
 }
 
@@ -111,12 +124,22 @@ export interface ReducePaymentByAmountResult {
   isFullPayoff: boolean;
 }
 
+export interface SavingsSliceResult {
+  capital: number;
+  grossInterest: number;
+  tax: number;
+  netInterest: number;
+  finalBalance: number;
+}
+
 export interface SavingsResult {
   finalBalance: number;
   grossInterest: number;
   tax: number;
   netInterest: number;
   effectiveNetRatePercent: number;
+  savingsSlice?: SavingsSliceResult;
+  equitySlice?: SavingsSliceResult;
 }
 
 export interface TaxDeductionBenefit {

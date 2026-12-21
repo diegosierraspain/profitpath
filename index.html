@@ -6,8 +6,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
   <meta name="referrer" content="no-referrer">
   <title>ProfitPath — El camino más rentable para tu dinero</title>
-  <meta name="description" content="Simulador financiero 100% en memoria (0 almacenamiento) para comparar amortización anticipada de hipoteca frente a dinero parado, cuenta remunerada, MSCI World o S&P 500.">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Simulador financiero para comparar amortización anticipada de hipoteca fija o variable frente a cuenta remunerada, bolsa indexada o reparto mixto.">
+  <meta name="theme-color" content="#eef3fb">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,9 +17,12 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
 </head>
 <body>
+  <div class="glass-backdrop" aria-hidden="true"></div>
+
   <div class="app is-quick-mode" id="app-root">
-    <header class="header">
-      <div class="header-inner">
+    <!-- Floating Liquid Glass Header -->
+    <header class="glass-header no-print">
+      <div class="header-capsule glass-surface">
         <div class="brand">
           <div class="brand-icon" aria-hidden="true">
             <svg viewBox="0 0 512 512" fill="none">
@@ -29,7 +32,7 @@
                   <stop offset="100%" stop-color="#6366f1"/>
                 </linearGradient>
               </defs>
-              <g transform="translate(-18,-10)" stroke="#10b981" opacity="0.92">
+              <g transform="translate(-18,-10)" stroke="#30d158" opacity="0.92">
                 <path d="M180 388V124h92c49.7 0 90 36.7 90 82s-40.3 82-90 82h-92" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
               </g>
               <g transform="translate(18,10)" stroke="url(#hdr-pp-cyan)" opacity="0.92">
@@ -38,542 +41,1022 @@
               <path d="M180 388V124h92c49.7 0 90 36.7 90 82s-40.3 82-90 82h-92" stroke="#ffffff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
-          <div>
-            <h1>ProfitPath</h1>
-            <p class="tagline">El camino más rentable para tu dinero · 0 almacenamiento</p>
-          </div>
+          <span class="brand-name">ProfitPath</span>
         </div>
 
-        <div class="toolbar" role="toolbar" aria-label="Preferencias del simulador">
+        <div class="mode-segmented" role="tablist" aria-label="Modo de uso">
+          <button type="button" role="tab" id="tab-exp-quick" class="mode-seg-btn active" aria-selected="true">Guiado</button>
+          <button type="button" role="tab" id="tab-exp-expert" class="mode-seg-btn" aria-selected="false">Completo</button>
+        </div>
+
+        <div class="header-tools" role="toolbar" aria-label="Preferencias">
           <label class="sr-only" for="preset-select">Escenario de ejemplo</label>
-          <select id="preset-select" class="tool-select" aria-label="Cargar ejemplo">
-            <option value="">Ejemplos...</option>
+          <select id="preset-select" class="pill-select" aria-label="Cargar ejemplo">
+            <option value="">Ejemplos</option>
           </select>
 
           <label class="sr-only" for="currency-select">Moneda</label>
-          <select id="currency-select" class="tool-select tool-select-compact" aria-label="Seleccionar moneda">
-            <option value="EUR">EUR (€)</option>
-            <option value="USD">USD ($)</option>
-            <option value="GBP">GBP (£)</option>
+          <select id="currency-select" class="pill-select pill-select-sm" aria-label="Seleccionar moneda">
+            <option value="EUR">EUR</option>
+            <option value="USD">USD</option>
+            <option value="GBP">GBP</option>
           </select>
 
-          <button type="button" id="btn-theme" class="tool-btn" aria-label="Cambiar tema visual" title="Tema visual">
-            Tema: Sistema
+          <button type="button" id="btn-theme" class="circle-tool-btn" aria-label="Cambiar tema visual" title="Tema: Sistema">
+            <span id="theme-icon-slot" data-icon="monitor"></span>
           </button>
 
-          <button type="button" id="btn-install-app" class="tool-btn tool-btn-accent" aria-label="Instalar como aplicación" title="Instalar ProfitPath en tu móvil u ordenador" hidden>
-            Instalar app
+          <button type="button" id="btn-install-app" class="circle-tool-btn hide-desktop-optional" aria-label="Instalar como aplicación" title="Instalar app" hidden>
+            <span data-icon="phone"></span>
           </button>
 
-          <button type="button" id="btn-print" class="tool-btn hide-mobile" aria-label="Imprimir resumen" title="Imprimir o guardar PDF">
-            Imprimir
+          <button type="button" id="btn-print" class="circle-tool-btn hide-mobile" aria-label="Imprimir resumen" title="Imprimir o guardar PDF">
+            <span data-icon="printer"></span>
           </button>
         </div>
-      </div>
-
-      <div class="privacy-strip">
-        <span>Modo 100% efímero · 0 almacenamiento: tus cifras solo existen en memoria durante esta sesión y desaparecen al cerrar. Sin servidor, sin cookies, sin almacenamiento local.</span>
       </div>
     </header>
 
     <main class="main">
-      <!-- Experience Mode Switcher -->
-      <section class="panel data-panel no-print" aria-label="Nivel de detalle del simulador">
-        <div class="exp-switch-bar">
-          <p class="exp-hint" id="exp-mode-hint">
-            Ajusta tu hipoteca con controles deslizantes y elige dónde dejar tu dinero.
-          </p>
-          <div class="segmented" role="tablist" aria-label="Modo de uso">
-            <button type="button" role="tab" id="tab-exp-quick" class="seg-btn active" aria-selected="true">Modo Rápido</button>
-            <button type="button" role="tab" id="tab-exp-expert" class="seg-btn" aria-selected="false">Modo Experto</button>
+      <!-- ==================== GUIDED WIZARD (1 QUESTION PER VIEW) ==================== -->
+      <section id="wizard-stage" data-quick-only aria-label="Asistente paso a paso">
+        <!-- Step Progress -->
+        <nav class="wizard-progress-wrap" aria-label="Progreso del asistente">
+          <div class="mobile-step-meta">
+            <span id="wizard-step-label" class="step-label-text">Paso 1 de 5</span>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="wizard-progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="desktop-step-pills" role="list">
+            <button type="button" class="step-pill active" data-step-nav="1" aria-current="step">
+              <span class="step-pill-num">1</span>
+              <span>Hipoteca</span>
+            </button>
+            <button type="button" class="step-pill" data-step-nav="2">
+              <span class="step-pill-num">2</span>
+              <span>Capital</span>
+            </button>
+            <button type="button" class="step-pill" data-step-nav="3">
+              <span class="step-pill-num">3</span>
+              <span>Dinero</span>
+            </button>
+            <button type="button" class="step-pill" data-step-nav="4">
+              <span class="step-pill-num">4</span>
+              <span>Destino</span>
+            </button>
+            <button type="button" class="step-pill" data-step-nav="5">
+              <span class="step-pill-num">5</span>
+              <span>Seguros</span>
+            </button>
+            <button type="button" class="step-pill" data-step-nav="6">
+              <span class="step-pill-num" data-icon="sparkles" data-icon-class="ui-icon-xs"></span>
+              <span>Resultado</span>
+            </button>
+          </div>
+        </nav>
+
+        <!-- STEP 1: Mortgage Type (Fixed vs Variable) -->
+        <article class="glass-card wizard-card" id="step-1" aria-labelledby="s1-title">
+          <div class="wizard-q-head">
+            <span class="q-icon-badge badge-tint-blue" data-icon="percent"></span>
+            <h1 id="s1-title" class="wizard-title">¿Cómo es tu hipoteca?</h1>
+          </div>
+
+          <div class="big-choice-grid cols-2" role="group" aria-label="Tipo de hipoteca">
+            <button type="button" class="choice-tile active" data-mtype="fixed" id="w-mtype-fixed" aria-pressed="true">
+              <span class="choice-icon badge-tint-blue" data-icon="lock"></span>
+              <span class="choice-text">
+                <strong class="choice-title">Tipo Fijo</strong>
+                <span class="choice-sub">Siempre el mismo interés</span>
+              </span>
+              <span class="choice-check" data-icon="check"></span>
+            </button>
+
+            <button type="button" class="choice-tile" data-mtype="variable" id="w-mtype-variable" aria-pressed="false">
+              <span class="choice-icon badge-tint-indigo" data-icon="wave"></span>
+              <span class="choice-text">
+                <strong class="choice-title">Tipo Variable</strong>
+                <span class="choice-sub">Euríbor + diferencial</span>
+              </span>
+              <span class="choice-check" data-icon="check"></span>
+            </button>
+          </div>
+
+          <!-- Fixed TIN Control -->
+          <div id="w-fixed-box" class="control-group-glass">
+            <div class="hero-slider-block">
+              <div class="hero-slider-head">
+                <label for="w-tin-slider" class="big-label">Interés fijo (TIN)</label>
+                <div class="hero-num-pill">
+                  <input type="number" id="w-tin-num" min="0" max="30" step="0.05" inputmode="decimal" aria-label="Interés fijo anual">
+                  <span>%</span>
+                </div>
+              </div>
+              <div class="stepper-slider-row">
+                <button type="button" class="stepper-btn" data-step-target="w-tin-slider" data-step-delta="-0.05" aria-label="Bajar interés">−</button>
+                <input type="range" id="w-tin-slider" class="ios-slider" min="0" max="7" step="0.05">
+                <button type="button" class="stepper-btn" data-step-target="w-tin-slider" data-step-delta="0.05" aria-label="Subir interés">+</button>
+              </div>
+              <div class="slider-ends"><span>0 %</span><span>7 %</span></div>
+            </div>
+          </div>
+
+          <!-- Variable Euribor + Spread Controls -->
+          <div id="w-variable-box" class="control-group-glass" hidden>
+            <div class="hero-slider-block">
+              <div class="hero-slider-head">
+                <label for="w-euribor-slider" class="big-label">Euríbor actual</label>
+                <div class="hero-num-pill">
+                  <input type="number" id="w-euribor-num" min="0" max="20" step="0.05" inputmode="decimal" aria-label="Euríbor anual">
+                  <span>%</span>
+                </div>
+              </div>
+              <div class="stepper-slider-row">
+                <button type="button" class="stepper-btn" data-step-target="w-euribor-slider" data-step-delta="-0.1" aria-label="Bajar Euríbor">−</button>
+                <input type="range" id="w-euribor-slider" class="ios-slider" min="0" max="6" step="0.05">
+                <button type="button" class="stepper-btn" data-step-target="w-euribor-slider" data-step-delta="0.1" aria-label="Subir Euríbor">+</button>
+              </div>
+              <div class="slider-ends"><span>0 %</span><span>6 %</span></div>
+            </div>
+
+            <div class="glass-divider"></div>
+
+            <div class="hero-slider-block">
+              <div class="hero-slider-head">
+                <label for="w-spread-slider" class="big-label">Diferencial del banco</label>
+                <div class="hero-num-pill">
+                  <input type="number" id="w-spread-num" min="0" max="10" step="0.05" inputmode="decimal" aria-label="Diferencial del banco">
+                  <span>%</span>
+                </div>
+              </div>
+              <div class="stepper-slider-row">
+                <button type="button" class="stepper-btn" data-step-target="w-spread-slider" data-step-delta="-0.05" aria-label="Bajar diferencial">−</button>
+                <input type="range" id="w-spread-slider" class="ios-slider" min="0" max="3" step="0.05">
+                <button type="button" class="stepper-btn" data-step-target="w-spread-slider" data-step-delta="0.05" aria-label="Subir diferencial">+</button>
+              </div>
+              <div class="slider-ends"><span>0 %</span><span>3 %</span></div>
+            </div>
+
+            <div class="live-equation-pill" role="status" aria-live="polite">
+              <span>Tipo efectivo hoy</span>
+              <strong id="w-variable-total-tin">3,25 % TIN</strong>
+            </div>
+          </div>
+        </article>
+
+        <!-- STEP 2: Capital & Years -->
+        <article class="glass-card wizard-card" id="step-2" aria-labelledby="s2-title" hidden>
+          <div class="wizard-q-head">
+            <span class="q-icon-badge badge-tint-green" data-icon="home"></span>
+            <h1 id="s2-title" class="wizard-title">¿Cuánto te queda por pagar?</h1>
+          </div>
+
+          <div class="control-group-glass">
+            <div class="hero-slider-block">
+              <div class="hero-slider-head">
+                <label for="w-capital-slider" class="big-label">Capital pendiente</label>
+                <div class="hero-num-pill hero-num-pill-lg">
+                  <input type="number" id="w-capital-num" min="100" max="50000000" step="1000" inputmode="decimal" aria-label="Capital pendiente">
+                  <span class="js-currency-symbol">€</span>
+                </div>
+              </div>
+              <div class="stepper-slider-row">
+                <button type="button" class="stepper-btn" data-step-target="w-capital-slider" data-step-delta="-5000" aria-label="Restar 5.000">−</button>
+                <input type="range" id="w-capital-slider" class="ios-slider" min="10000" max="500000" step="1000">
+                <button type="button" class="stepper-btn" data-step-target="w-capital-slider" data-step-delta="5000" aria-label="Sumar 5.000">+</button>
+              </div>
+              <div class="slider-ends"><span>10.000</span><span>500.000</span></div>
+            </div>
+
+            <div class="glass-divider"></div>
+
+            <div class="hero-slider-block">
+              <div class="hero-slider-head">
+                <label for="w-years-slider" class="big-label">Años que te quedan</label>
+                <div class="hero-num-pill">
+                  <input type="number" id="w-years-num" min="1" max="50" step="1" inputmode="numeric" aria-label="Años restantes">
+                  <span>años</span>
+                </div>
+              </div>
+              <div class="stepper-slider-row">
+                <button type="button" class="stepper-btn" data-step-target="w-years-slider" data-step-delta="-1" aria-label="Restar 1 año">−</button>
+                <input type="range" id="w-years-slider" class="ios-slider" min="1" max="35" step="1">
+                <button type="button" class="stepper-btn" data-step-target="w-years-slider" data-step-delta="1" aria-label="Sumar 1 año">+</button>
+              </div>
+              <div class="slider-ends"><span>1 año</span><span>35 años</span></div>
+            </div>
+
+            <div class="live-equation-pill pill-blue" role="status" aria-live="polite">
+              <span>Tu cuota mensual aprox.</span>
+              <strong id="w-live-payment">—</strong>
+            </div>
+          </div>
+        </article>
+
+        <!-- STEP 3: Available Money & Early Fee -->
+        <article class="glass-card wizard-card" id="step-3" aria-labelledby="s3-title" hidden>
+          <div class="wizard-q-head">
+            <span class="q-icon-badge badge-tint-amber" data-icon="wallet"></span>
+            <h1 id="s3-title" class="wizard-title">¿Cuánto dinero tienes disponible?</h1>
+          </div>
+
+          <div class="control-group-glass">
+            <div class="hero-slider-block">
+              <div class="hero-slider-head">
+                <label for="w-amount-slider" class="big-label">Ahorro a decidir</label>
+                <div class="hero-num-pill hero-num-pill-lg">
+                  <input type="number" id="w-amount-num" min="0" max="50000000" step="500" inputmode="decimal" aria-label="Dinero disponible">
+                  <span class="js-currency-symbol">€</span>
+                </div>
+              </div>
+              <div class="stepper-slider-row">
+                <button type="button" class="stepper-btn" data-step-target="w-amount-slider" data-step-delta="-1000" aria-label="Restar 1.000">−</button>
+                <input type="range" id="w-amount-slider" class="ios-slider" min="1000" max="100000" step="500">
+                <button type="button" class="stepper-btn" data-step-target="w-amount-slider" data-step-delta="1000" aria-label="Sumar 1.000">+</button>
+              </div>
+              <div class="slider-ends"><span>1.000</span><span>100.000</span></div>
+            </div>
+
+            <div class="glass-chip-row" aria-label="Importes rápidos">
+              <button type="button" class="glass-chip" data-amount="5000">5.000</button>
+              <button type="button" class="glass-chip" data-amount="10000">10.000</button>
+              <button type="button" class="glass-chip" data-amount="20000">20.000</button>
+              <button type="button" class="glass-chip" data-amount="35000">35.000</button>
+              <button type="button" class="glass-chip" data-amount="50000">50.000</button>
+            </div>
+          </div>
+
+          <div class="toggle-card-glass">
+            <div class="toggle-card-row">
+              <span class="toggle-card-label">
+                <strong>¿Te cobran comisión por amortizar?</strong>
+                <span class="toggle-card-sub" id="w-fee-status-text">No (0 %)</span>
+              </span>
+              <label class="ios-switch">
+                <input type="checkbox" id="w-fee-toggle" aria-label="Comisión por amortización">
+                <span class="ios-switch-track"></span>
+              </label>
+            </div>
+
+            <div id="w-fee-box" class="inline-reveal" hidden>
+              <div class="stepper-slider-row">
+                <button type="button" class="stepper-btn" data-step-target="w-fee-slider" data-step-delta="-0.05" aria-label="Bajar comisión">−</button>
+                <input type="range" id="w-fee-slider" class="ios-slider" min="0" max="2" step="0.05">
+                <button type="button" class="stepper-btn" data-step-target="w-fee-slider" data-step-delta="0.05" aria-label="Subir comisión">+</button>
+              </div>
+              <div class="slider-ends"><span>0 %</span><strong id="w-fee-val-label">0,00 %</strong><span>2 %</span></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- STEP 4: Alternative (Idle / Savings / Equity / Mixed Split) -->
+        <article class="glass-card wizard-card" id="step-4" aria-labelledby="s4-title" hidden>
+          <div class="wizard-q-head">
+            <span class="q-icon-badge badge-tint-indigo" data-icon="piggy"></span>
+            <h1 id="s4-title" class="wizard-title">¿Dónde dejarías tu dinero?</h1>
+          </div>
+
+          <div class="big-choice-grid cols-2" role="group" aria-label="Alternativa de ahorro o inversión">
+            <button type="button" class="choice-tile" data-alt="idle" aria-pressed="false">
+              <span class="choice-icon badge-tint-gray" data-icon="bank"></span>
+              <span class="choice-text">
+                <strong class="choice-title">En la cuenta</strong>
+                <span class="choice-sub">Parado · 0 %</span>
+              </span>
+              <span class="choice-check" data-icon="check"></span>
+            </button>
+
+            <button type="button" class="choice-tile active" data-alt="savings" aria-pressed="true">
+              <span class="choice-icon badge-tint-blue" data-icon="piggy"></span>
+              <span class="choice-text">
+                <strong class="choice-title">Remunerada</strong>
+                <span class="choice-sub">Interés fijo anual</span>
+              </span>
+              <span class="choice-check" data-icon="check"></span>
+            </button>
+
+            <button type="button" class="choice-tile" data-alt="msci_world" aria-pressed="false">
+              <span class="choice-icon badge-tint-indigo" data-icon="trendUp"></span>
+              <span class="choice-text">
+                <strong class="choice-title">Renta variable</strong>
+                <span class="choice-sub">MSCI World / S&amp;P 500</span>
+              </span>
+              <span class="choice-check" data-icon="check"></span>
+            </button>
+
+            <button type="button" class="choice-tile" data-alt="mixed" aria-pressed="false">
+              <span class="choice-icon badge-tint-green" data-icon="split"></span>
+              <span class="choice-text">
+                <strong class="choice-title">Mixto</strong>
+                <span class="choice-sub">Remunerada + Bolsa</span>
+              </span>
+              <span class="choice-check" data-icon="check"></span>
+            </button>
+          </div>
+
+          <!-- Remunerada Rate + Optional Split Switch -->
+          <div id="w-alt-savings-box" class="control-group-glass">
+            <div class="hero-slider-block">
+              <div class="hero-slider-head">
+                <label for="w-sav-rate-slider" class="big-label">Interés de la cuenta (TAE)</label>
+                <div class="hero-num-pill">
+                  <input type="number" id="w-sav-rate-num" min="0" max="50" step="0.1" inputmode="decimal" aria-label="TAE cuenta remunerada">
+                  <span>%</span>
+                </div>
+              </div>
+              <div class="stepper-slider-row">
+                <button type="button" class="stepper-btn" data-step-target="w-sav-rate-slider" data-step-delta="-0.1" aria-label="Bajar TAE">−</button>
+                <input type="range" id="w-sav-rate-slider" class="ios-slider" min="0.5" max="6" step="0.1">
+                <button type="button" class="stepper-btn" data-step-target="w-sav-rate-slider" data-step-delta="0.1" aria-label="Subir TAE">+</button>
+              </div>
+              <div class="slider-ends"><span>0,5 %</span><span>6 %</span></div>
+            </div>
+
+            <div id="w-also-equity-wrap" class="toggle-inline-glass">
+              <span class="toggle-card-label">
+                <strong>¿Y también parte en renta variable?</strong>
+                <span class="toggle-card-sub">Divide tu dinero en dos cestas</span>
+              </span>
+              <label class="ios-switch">
+                <input type="checkbox" id="w-also-equity-toggle" aria-label="Activar reparto mixto con renta variable">
+                <span class="ios-switch-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Mixed Split Bar -->
+          <div id="w-alt-mixed-box" class="control-group-glass" hidden>
+            <div class="split-header">
+              <span class="big-label">Reparto de tus <strong id="w-split-total-label">10.000 €</strong></span>
+            </div>
+
+            <div class="split-visual-bar" aria-hidden="true">
+              <div class="split-bar-sav" id="w-split-bar-sav"></div>
+              <div class="split-bar-eq" id="w-split-bar-eq"></div>
+            </div>
+
+            <div class="split-legend-grid">
+              <div class="split-legend-item legend-blue">
+                <span class="legend-dot"></span>
+                <span>Remunerada</span>
+                <strong id="w-split-sav-val">60 % · 6.000 €</strong>
+              </div>
+              <div class="split-legend-item legend-indigo">
+                <span class="legend-dot"></span>
+                <span>Renta variable</span>
+                <strong id="w-split-eq-val">40 % · 4.000 €</strong>
+              </div>
+            </div>
+
+            <div class="stepper-slider-row">
+              <button type="button" class="stepper-btn" data-step-target="w-split-slider" data-step-delta="-5" aria-label="Menos bolsa">−</button>
+              <input type="range" id="w-split-slider" class="ios-slider slider-split" min="10" max="90" step="5">
+              <button type="button" class="stepper-btn" data-step-target="w-split-slider" data-step-delta="5" aria-label="Más bolsa">+</button>
+            </div>
+            <div class="slider-ends"><span>90% cuenta</span><span>50 / 50</span><span>90% bolsa</span></div>
+          </div>
+
+          <!-- Equity Index & Scenario Selector -->
+          <div id="w-alt-equity-box" class="control-group-glass" hidden>
+            <div class="index-segmented" role="group" aria-label="Índice bursátil">
+              <button type="button" class="seg-choice active" data-eq-index="msci_world" id="w-idx-msci">MSCI World</button>
+              <button type="button" class="seg-choice" data-eq-index="sp500" id="w-idx-sp500">S&amp;P 500</button>
+            </div>
+
+            <div class="glass-chip-row chips-3" aria-label="Escenario histórico">
+              <button type="button" class="glass-chip" data-scenario="conservative">Conservador</button>
+              <button type="button" class="glass-chip active" data-scenario="historical">Histórico</button>
+              <button type="button" class="glass-chip" data-scenario="optimistic">Optimista</button>
+            </div>
+
+            <div class="hero-slider-block compact-top">
+              <div class="hero-slider-head">
+                <label for="w-eq-rate-slider" class="big-label">Rentabilidad media est.</label>
+                <div class="hero-num-pill">
+                  <input type="number" id="w-eq-rate-num" min="0" max="50" step="0.5" inputmode="decimal" aria-label="Rentabilidad renta variable">
+                  <span>%</span>
+                </div>
+              </div>
+              <div class="stepper-slider-row">
+                <button type="button" class="stepper-btn" data-step-target="w-eq-rate-slider" data-step-delta="-0.5" aria-label="Bajar rentabilidad">−</button>
+                <input type="range" id="w-eq-rate-slider" class="ios-slider" min="2" max="14" step="0.5">
+                <button type="button" class="stepper-btn" data-step-target="w-eq-rate-slider" data-step-delta="0.5" aria-label="Subir rentabilidad">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Concise Glass Notice -->
+          <div id="w-alt-notice" class="glass-notice notice-info" role="note" aria-live="polite">
+            <span class="notice-icon" data-icon="info" id="w-notice-icon"></span>
+            <span id="w-notice-text">Las ganancias de cuentas remuneradas tributan cada año en Hacienda (IRPF).</span>
+          </div>
+        </article>
+
+        <!-- STEP 5: Linked Insurances (Big Yes/No + Individual Cards) -->
+        <article class="glass-card wizard-card" id="step-5" aria-labelledby="s5-title" hidden>
+          <div class="wizard-q-head">
+            <span class="q-icon-badge badge-tint-red" data-icon="shield"></span>
+            <h1 id="s5-title" class="wizard-title">¿Tienes seguros vinculados con el banco?</h1>
+          </div>
+
+          <div class="big-choice-grid cols-2" role="group" aria-label="Seguros vinculados">
+            <button type="button" class="choice-tile active" id="w-ins-no" aria-pressed="true">
+              <span class="choice-icon badge-tint-gray" data-icon="check"></span>
+              <span class="choice-text">
+                <strong class="choice-title">No / Saltar</strong>
+                <span class="choice-sub">Ir directo al resultado</span>
+              </span>
+              <span class="choice-check" data-icon="check"></span>
+            </button>
+
+            <button type="button" class="choice-tile" id="w-ins-yes" aria-pressed="false">
+              <span class="choice-icon badge-tint-green" data-icon="shield"></span>
+              <span class="choice-text">
+                <strong class="choice-title">Sí, revisarlos</strong>
+                <span class="choice-sub">Vida, hogar o alarma</span>
+              </span>
+              <span class="choice-check" data-icon="check"></span>
+            </button>
+          </div>
+
+          <div id="w-ins-editor-wrap" hidden>
+            <div id="wizard-products-list" class="ins-cards-grid"></div>
+
+            <button type="button" id="w-btn-add-product" class="glass-btn-soft full-w">
+              <span data-icon="plus" data-icon-class="ui-icon-sm"></span>
+              <span>Añadir otro seguro o bonificación</span>
+            </button>
+
+            <div class="live-equation-pill pill-green" id="w-ins-summary-pill">
+              <span id="w-ins-summary-label">Ahorro anual conjunto</span>
+              <strong id="w-ins-summary-val">—</strong>
+            </div>
+          </div>
+        </article>
+
+        <!-- Floating Bottom Navigation Dock (Steps 1–5) -->
+        <div class="wizard-dock-wrap" id="wizard-nav">
+          <div class="wizard-dock glass-surface">
+            <button type="button" id="btn-w-prev" class="dock-btn dock-btn-back">
+              <span data-icon="chevronLeft" data-icon-class="ui-icon-sm"></span>
+              <span>Atrás</span>
+            </button>
+
+            <button type="button" id="btn-w-next" class="dock-btn dock-btn-next">
+              <span id="btn-w-next-label">Siguiente</span>
+              <span data-icon="chevronRight" data-icon-class="ui-icon-sm" id="btn-w-next-icon"></span>
+            </button>
           </div>
         </div>
       </section>
 
-      <!-- Quick Mode Sliders Panel -->
-      <section class="panel" id="quick-panel" data-quick-only aria-labelledby="quick-heading">
-        <h2 id="quick-heading">Tu situación en 10 segundos</h2>
-        <p class="panel-subtitle">Desliza las barras o escribe la cifra exacta.</p>
+      <!-- Validation Banner -->
+      <div id="validation-banner" class="glass-notice notice-danger" role="alert" hidden></div>
 
-        <div class="quick-grid">
-          <div class="slider-field">
-            <div class="slider-field-head">
-              <label for="q-capital-slider">Capital pendiente</label>
-              <div class="num-pill">
-                <input type="number" id="q-capital-num" min="100" max="50000000" step="500" inputmode="decimal" aria-label="Capital pendiente exacto">
-                <span class="num-pill-unit js-currency-symbol">€</span>
-              </div>
-            </div>
-            <input type="range" id="q-capital-slider" class="slider" min="10000" max="500000" step="1000">
-            <div class="slider-range-labels">
-              <span>10.000</span>
-              <span>500.000</span>
-            </div>
+      <!-- ==================== COMPLETE / DESKTOP DASHBOARD ==================== -->
+      <section id="complete-stage" data-expert-only aria-label="Panel completo">
+        <div class="complete-top-bar">
+          <div class="segmented-small" role="tablist" aria-label="Cálculo de amortización">
+            <button type="button" role="tab" id="tab-mode-amount" class="seg-sm-btn active" aria-selected="true">Por importe</button>
+            <button type="button" role="tab" id="tab-mode-quotas" class="seg-sm-btn" aria-selected="false">Por cuotas</button>
           </div>
-
-          <div class="slider-field">
-            <div class="slider-field-head">
-              <label for="q-tin-slider">Interés hipoteca (TIN)</label>
-              <div class="num-pill num-pill-sm">
-                <input type="number" id="q-tin-num" min="0" max="30" step="0.05" inputmode="decimal" aria-label="TIN anual exacto">
-                <span class="num-pill-unit">%</span>
-              </div>
-            </div>
-            <input type="range" id="q-tin-slider" class="slider" min="0" max="7" step="0.05">
-            <div class="slider-range-labels">
-              <span>0 %</span>
-              <span>7 %</span>
-            </div>
-          </div>
-
-          <div class="slider-field">
-            <div class="slider-field-head">
-              <label for="q-years-slider">Años restantes</label>
-              <div class="num-pill num-pill-sm">
-                <input type="number" id="q-years-num" min="1" max="50" step="1" inputmode="numeric" aria-label="Años restantes exactos">
-                <span class="num-pill-unit">años</span>
-              </div>
-            </div>
-            <input type="range" id="q-years-slider" class="slider" min="1" max="35" step="1">
-            <div class="slider-range-labels">
-              <span>1 año</span>
-              <span>35 años</span>
-            </div>
-          </div>
-
-          <div class="slider-field">
-            <div class="slider-field-head">
-              <label for="q-amount-slider">Dinero disponible</label>
-              <div class="num-pill">
-                <input type="number" id="q-amount-num" min="0" max="50000000" step="500" inputmode="decimal" aria-label="Dinero disponible exacto">
-                <span class="num-pill-unit js-currency-symbol">€</span>
-              </div>
-            </div>
-            <input type="range" id="q-amount-slider" class="slider" min="1000" max="100000" step="500">
-            <div class="slider-range-labels">
-              <span>1.000</span>
-              <span>100.000</span>
-            </div>
-            <div class="chips quick-chips no-print" aria-label="Importes rápidos">
-              <button type="button" class="chip" data-amount="5000">5.000</button>
-              <button type="button" class="chip" data-amount="10000">10.000</button>
-              <button type="button" class="chip" data-amount="20000">20.000</button>
-              <button type="button" class="chip" data-amount="50000">50.000</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Expert Mode: Ephemeral Session Bar -->
-      <section class="panel data-panel no-print" data-expert-only aria-label="Acciones de sesión efímera">
-        <div class="data-bar">
-          <p class="ephemeral-note">
-            Sesión sin guardado automático: nada se almacena en el navegador. Si quieres conservar una simulación, expórtala tú mismo a JSON.
-          </p>
 
           <div class="data-actions">
-            <button type="button" id="btn-export-json" class="btn btn-ghost btn-sm">Exportar JSON</button>
-            <button type="button" id="btn-import-json" class="btn btn-ghost btn-sm">Importar JSON</button>
+            <button type="button" id="btn-export-json" class="pill-action-btn" title="Exportar JSON">
+              <span data-icon="download" data-icon-class="ui-icon-sm"></span>
+              <span>Exportar</span>
+            </button>
+            <button type="button" id="btn-import-json" class="pill-action-btn" title="Importar JSON">
+              <span data-icon="upload" data-icon-class="ui-icon-sm"></span>
+              <span>Importar</span>
+            </button>
             <input type="file" id="import-file-input" accept="application/json,.json" hidden>
-            <button type="button" id="btn-reset-defaults" class="btn btn-danger-ghost btn-sm">Restablecer valores</button>
+            <button type="button" id="btn-reset-defaults" class="pill-action-btn btn-tint-red" title="Restablecer">
+              <span data-icon="reset" data-icon-class="ui-icon-sm"></span>
+              <span>Reiniciar</span>
+            </button>
           </div>
         </div>
-      </section>
 
-      <!-- Expert Mode: Detailed Inputs Panel -->
-      <section class="panel inputs-panel" id="inputs-panel" data-expert-only aria-labelledby="inputs-heading">
-        <div class="panel-header">
-          <h2 id="inputs-heading">Parámetros detallados</h2>
-          <button type="button" class="btn-icon no-print" id="btn-toggle-inputs" aria-expanded="true" aria-controls="inputs-body" aria-label="Colapsar o expandir parámetros">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9"/>
-            </svg>
-          </button>
-        </div>
+        <div class="complete-grid">
+          <!-- Card A: Hipoteca -->
+          <div class="glass-card dash-card">
+            <div class="card-head-icon">
+              <span class="q-icon-badge badge-sm badge-tint-blue" data-icon="home"></span>
+              <h2>Hipoteca</h2>
+              <div class="mini-segmented" role="group" aria-label="Tipo de hipoteca">
+                <button type="button" class="mini-seg-btn active" data-mtype="fixed" id="c-mtype-fixed">Fija</button>
+                <button type="button" class="mini-seg-btn" data-mtype="variable" id="c-mtype-variable">Variable</button>
+              </div>
+            </div>
 
-        <div id="inputs-body">
-          <div class="inputs-grid">
-            <fieldset class="input-group">
-              <legend>Hipoteca (Sistema Francés)</legend>
+            <div class="dash-slider-row">
+              <div class="dash-slider-head">
+                <label for="c-capital-slider">Capital pendiente</label>
+                <div class="inline-num-pill">
+                  <input type="number" id="capital" min="100" max="50000000" step="100" inputmode="decimal">
+                  <span class="js-currency-symbol">€</span>
+                </div>
+              </div>
+              <input type="range" id="c-capital-slider" class="ios-slider" min="10000" max="500000" step="1000">
+            </div>
 
-              <div class="field">
-                <label for="capital">Capital pendiente (<span class="js-currency-symbol">€</span>)</label>
-                <input type="number" id="capital" min="100" max="50000000" step="100" inputmode="decimal">
+            <div id="c-fixed-row" class="dash-slider-row">
+              <div class="dash-slider-head">
+                <label for="c-tin-slider">Interés fijo (TIN)</label>
+                <div class="inline-num-pill pill-sm">
+                  <input type="number" id="tin-rate" min="0" max="30" step="0.01" inputmode="decimal">
+                  <span>%</span>
+                </div>
+              </div>
+              <input type="range" id="c-tin-slider" class="ios-slider" min="0" max="7" step="0.05">
+            </div>
+
+            <div id="c-variable-row" class="dash-pair-grid" hidden>
+              <div class="dash-slider-row">
+                <div class="dash-slider-head">
+                  <label for="c-euribor-slider">Euríbor</label>
+                  <div class="inline-num-pill pill-xs">
+                    <input type="number" id="c-euribor-num" min="0" max="20" step="0.05" inputmode="decimal">
+                    <span>%</span>
+                  </div>
+                </div>
+                <input type="range" id="c-euribor-slider" class="ios-slider" min="0" max="6" step="0.05">
               </div>
 
-              <div class="field">
-                <label for="tin-rate">TIN anual (%)</label>
-                <input type="number" id="tin-rate" min="0" max="30" step="0.01" inputmode="decimal">
-                <span class="field-hint">Tipo de interés nominal actual de tu préstamo.</span>
+              <div class="dash-slider-row">
+                <div class="dash-slider-head">
+                  <label for="c-spread-slider">Diferencial</label>
+                  <div class="inline-num-pill pill-xs">
+                    <input type="number" id="c-spread-num" min="0" max="10" step="0.05" inputmode="decimal">
+                    <span>%</span>
+                  </div>
+                </div>
+                <input type="range" id="c-spread-slider" class="ios-slider" min="0" max="3" step="0.05">
+              </div>
+            </div>
+
+            <div class="dash-pair-grid">
+              <div class="dash-slider-row">
+                <div class="dash-slider-head">
+                  <label for="c-months-slider">Plazo restante</label>
+                  <div class="inline-num-pill pill-xs">
+                    <input type="number" id="remaining-months" min="1" max="600" step="1" inputmode="numeric">
+                    <span>m</span>
+                  </div>
+                </div>
+                <input type="range" id="c-months-slider" class="ios-slider" min="12" max="420" step="12">
               </div>
 
-              <div class="field">
-                <label for="remaining-months">Plazos restantes (meses)</label>
-                <input type="number" id="remaining-months" min="1" max="600" step="1" inputmode="numeric">
-                <span class="field-hint" id="remaining-months-hint">Equivale a 20 años.</span>
+              <div class="dash-slider-row">
+                <div class="dash-slider-head">
+                  <label for="early-fee">Comisión</label>
+                  <div class="inline-num-pill pill-xs">
+                    <input type="number" id="early-fee" min="0" max="10" step="0.05" inputmode="decimal">
+                    <span>%</span>
+                  </div>
+                </div>
+                <input type="range" id="c-fee-slider" class="ios-slider" min="0" max="2" step="0.05">
               </div>
+            </div>
 
-              <div class="field">
-                <label for="custom-payment">Cuota mensual actual (<span class="js-currency-symbol">€</span>)</label>
-                <input type="number" id="custom-payment" min="0" max="5000000" step="0.01" placeholder="Auto-calcular" inputmode="decimal">
-                <span class="field-hint" id="payment-hint">Déjalo vacío o en 0 para calcularla exactamente.</span>
+            <div class="dash-meta-line">
+              <span id="c-payment-badge" class="meta-pill">—</span>
+              <span id="remaining-months-hint" class="meta-pill meta-muted">—</span>
+            </div>
+
+            <details class="glass-details">
+              <summary>Ajustes avanzados</summary>
+              <div class="details-body">
+                <div class="dash-inline-field">
+                  <label for="custom-payment">Cuota manual (<span class="js-currency-symbol">€</span>)</label>
+                  <input type="number" id="custom-payment" class="glass-input-sm" min="0" max="5000000" step="0.01" placeholder="Auto" inputmode="decimal">
+                </div>
+                <div class="toggle-card-row compact-switch-row">
+                  <span class="dash-mini-label">Deducción pre-2013</span>
+                  <label class="ios-switch ios-switch-sm">
+                    <input type="checkbox" id="tax-deduction-enabled">
+                    <span class="ios-switch-track"></span>
+                  </label>
+                </div>
+                <div id="deduction-fields" class="deduction-mini-grid" hidden>
+                  <label class="mini-field"><span>Base máx.</span><input type="number" id="deduction-max-base" class="glass-input-sm" min="0" max="1000000" step="10" inputmode="decimal"></label>
+                  <label class="mini-field"><span>% ded.</span><input type="number" id="deduction-rate" class="glass-input-sm" min="0" max="50" step="0.5" inputmode="decimal"></label>
+                  <label class="mini-field"><span>Pagado</span><input type="number" id="deduction-used" class="glass-input-sm" min="0" max="1000000" step="100" inputmode="decimal"></label>
+                </div>
               </div>
-            </fieldset>
+            </details>
+          </div>
 
-            <fieldset class="input-group">
-              <legend>Alternativa de ahorro o inversión</legend>
+          <!-- Card B: Dinero & Alternativa -->
+          <div class="glass-card dash-card">
+            <div class="card-head-icon">
+              <span class="q-icon-badge badge-sm badge-tint-indigo" data-icon="wallet"></span>
+              <h2>Dinero y alternativa</h2>
+            </div>
 
-              <div class="field">
-                <label for="savings-rate">Rentabilidad anual esperada (%)</label>
-                <div class="input-inline">
-                  <input type="number" id="savings-rate" min="0" max="50" step="0.01" inputmode="decimal">
-                  <select id="savings-basis" class="inline-select" aria-label="Base de interés de la alternativa">
+            <div id="panel-mode-amount" class="dash-slider-row">
+              <div class="dash-slider-head">
+                <label for="c-amount-slider">Capital disponible</label>
+                <div class="inline-num-pill">
+                  <input type="number" id="extra-amount" min="0" max="50000000" step="100" inputmode="decimal">
+                  <span class="js-currency-symbol">€</span>
+                </div>
+              </div>
+              <input type="range" id="c-amount-slider" class="ios-slider" min="1000" max="100000" step="500">
+              <div class="glass-chip-row chips-compact">
+                <button type="button" class="glass-chip chip-sm" data-amount="5000">5k</button>
+                <button type="button" class="glass-chip chip-sm" data-amount="10000">10k</button>
+                <button type="button" class="glass-chip chip-sm" data-amount="20000">20k</button>
+                <button type="button" class="glass-chip chip-sm" data-amount="50000">50k</button>
+              </div>
+            </div>
+
+            <div id="panel-mode-quotas" class="dash-slider-row" hidden>
+              <div class="dash-slider-head">
+                <label for="quota-slider">Cuotas a amortizar</label>
+                <span class="meta-pill pill-green-soft" id="slider-current-label">12 cuotas</span>
+              </div>
+              <input type="range" id="quota-slider" class="ios-slider" min="1" max="120" value="12">
+              <div class="slider-ends"><span>1</span><span id="slider-max-label">120 cuotas</span></div>
+            </div>
+
+            <div class="alt-icon-grid" role="group" aria-label="Alternativa">
+              <button type="button" class="alt-mini-tile" data-alt="idle">
+                <span data-icon="bank" data-icon-class="ui-icon-sm"></span>
+                <span>0%</span>
+              </button>
+              <button type="button" class="alt-mini-tile active" data-alt="savings">
+                <span data-icon="piggy" data-icon-class="ui-icon-sm"></span>
+                <span>Remun.</span>
+              </button>
+              <button type="button" class="alt-mini-tile" data-alt="msci_world">
+                <span data-icon="trendUp" data-icon-class="ui-icon-sm"></span>
+                <span>MSCI</span>
+              </button>
+              <button type="button" class="alt-mini-tile" data-alt="sp500">
+                <span data-icon="trendUp" data-icon-class="ui-icon-sm"></span>
+                <span>S&amp;P</span>
+              </button>
+              <button type="button" class="alt-mini-tile" data-alt="mixed">
+                <span data-icon="split" data-icon-class="ui-icon-sm"></span>
+                <span>Mixto</span>
+              </button>
+            </div>
+
+            <div id="c-mixed-wrap" class="dash-slider-row" hidden>
+              <div class="split-visual-bar bar-thin" aria-hidden="true">
+                <div class="split-bar-sav" id="c-split-bar-sav"></div>
+                <div class="split-bar-eq" id="c-split-bar-eq"></div>
+              </div>
+              <div class="dash-slider-head">
+                <span class="dash-mini-label" id="c-split-label">60% Remun. / 40% Bolsa</span>
+                <div class="mini-segmented">
+                  <button type="button" class="mini-seg-btn active" data-eq-index="msci_world" id="c-idx-msci">MSCI</button>
+                  <button type="button" class="mini-seg-btn" data-eq-index="sp500" id="c-idx-sp500">S&amp;P</button>
+                </div>
+              </div>
+              <input type="range" id="c-split-slider" class="ios-slider slider-split" min="10" max="90" step="5">
+            </div>
+
+            <div class="dash-pair-grid">
+              <div class="dash-slider-row">
+                <div class="dash-slider-head">
+                  <label for="savings-rate" id="c-rate-label">Rentabilidad</label>
+                  <div class="inline-num-pill pill-xs">
+                    <input type="number" id="savings-rate" min="0" max="50" step="0.1" inputmode="decimal">
+                    <span>%</span>
+                  </div>
+                </div>
+                <div class="dash-inline-select-row">
+                  <select id="savings-basis" class="glass-input-sm" aria-label="Base de interés">
                     <option value="tae">TAE</option>
                     <option value="tin">TIN</option>
                   </select>
-                </div>
-                <span class="field-hint">La TAE se convierte a tasa mensual equivalente exacta.</span>
-              </div>
-
-              <div class="field">
-                <label for="tax-timing">Momento de tributación</label>
-                <select id="tax-timing" class="inline-select full-select" aria-label="Momento de tributación">
-                  <option value="periodic">Anual / periódica (cuentas, depósitos)</option>
-                  <option value="deferred">Diferida al rescate (fondos indexados)</option>
-                </select>
-                <span class="field-hint">Los fondos indexados componen en bruto y tributan solo al vender.</span>
-              </div>
-
-              <div class="field">
-                <label for="tax-rate">Impuesto sobre ganancias (%)</label>
-                <input type="number" id="tax-rate" min="0" max="50" step="0.1" inputmode="decimal">
-                <span class="field-hint">Ej. España base del ahorro: 19% (≤6k), 21% (6k–50k), 23% (50k–200k).</span>
-              </div>
-
-              <div class="field checkbox-field">
-                <label class="checkbox-label">
-                  <input type="checkbox" id="progressive-irpf">
-                  <span>Aplicar tramos progresivos IRPF (España)</span>
-                </label>
-                <span class="field-hint">Aplica los tramos (19%–30%) cada año o sobre la plusvalía total si es diferida.</span>
-              </div>
-            </fieldset>
-
-            <fieldset class="input-group">
-              <legend>Comisiones y fiscalidad</legend>
-
-              <div class="field">
-                <label for="early-fee">Comisión por amortización (%)</label>
-                <input type="number" id="early-fee" min="0" max="10" step="0.05" inputmode="decimal">
-                <span class="field-hint">Se descuenta del beneficio de amortizar.</span>
-              </div>
-
-              <div class="field checkbox-field">
-                <label class="checkbox-label">
-                  <input type="checkbox" id="tax-deduction-enabled">
-                  <span>Deducción fiscal por vivienda (opcional)</span>
-                </label>
-                <span class="field-hint">Configurable para cualquier normativa (por defecto pre-2013 España: 9.040 € / 15%).</span>
-              </div>
-
-              <div id="deduction-fields" class="sub-fields" hidden>
-                <div class="field">
-                  <label for="deduction-max-base">Base máxima anual (<span class="js-currency-symbol">€</span>)</label>
-                  <input type="number" id="deduction-max-base" min="0" max="1000000" step="10" inputmode="decimal">
-                </div>
-                <div class="field">
-                  <label for="deduction-rate">Porcentaje de deducción (%)</label>
-                  <input type="number" id="deduction-rate" min="0" max="50" step="0.5" inputmode="decimal">
-                </div>
-                <div class="field">
-                  <label for="deduction-used">Ya pagado este año (<span class="js-currency-symbol">€</span>)</label>
-                  <input type="number" id="deduction-used" min="0" max="1000000" step="100" inputmode="decimal">
+                  <select id="tax-timing" class="glass-input-sm" aria-label="Momento fiscal">
+                    <option value="periodic">Anual</option>
+                    <option value="deferred">Diferido</option>
+                  </select>
                 </div>
               </div>
-            </fieldset>
-          </div>
-        </div>
-      </section>
 
-      <!-- Shared Alternative Selector + Risk / Tax Notice (Visible in BOTH modes) -->
-      <section class="panel" id="alternative-panel" aria-labelledby="alt-heading">
-        <h2 id="alt-heading" class="alt-heading">¿Dónde estaría tu dinero si no amortizas?</h2>
-        <div class="alt-grid" role="group" aria-label="Seleccionar alternativa al pago de hipoteca">
-          <button type="button" class="alt-card" data-alt="idle">
-            <span class="alt-card-title">Parado en el banco</span>
-            <span class="alt-card-sub">0,00 % rentabilidad</span>
-            <span class="alt-card-tag tag-muted">Sin interés</span>
-          </button>
-          <button type="button" class="alt-card active" data-alt="savings">
-            <span class="alt-card-title">Cuenta remunerada</span>
-            <span class="alt-card-sub">2,50 % TAE ref.</span>
-            <span class="alt-card-tag">Tributación anual</span>
-          </button>
-          <button type="button" class="alt-card" data-alt="msci_world">
-            <span class="alt-card-title">MSCI World</span>
-            <span class="alt-card-sub">~7,00 % anual hist.</span>
-            <span class="alt-card-tag tag-warn">Renta variable</span>
-          </button>
-          <button type="button" class="alt-card" data-alt="sp500">
-            <span class="alt-card-title">S&amp;P 500</span>
-            <span class="alt-card-sub">~8,50 % anual hist.</span>
-            <span class="alt-card-tag tag-warn">Renta variable</span>
-          </button>
-        </div>
+              <div class="dash-slider-row" id="c-eq-rate-wrap" hidden>
+                <div class="dash-slider-head">
+                  <label for="c-eq-rate-num">Bolsa est.</label>
+                  <div class="inline-num-pill pill-xs">
+                    <input type="number" id="c-eq-rate-num" min="0" max="50" step="0.5" inputmode="decimal">
+                    <span>%</span>
+                  </div>
+                </div>
+                <input type="range" id="c-eq-rate-slider" class="ios-slider" min="2" max="14" step="0.5">
+              </div>
 
-        <div id="market-scenario-strip" class="scenario-strip no-print" hidden>
-          <span class="scenario-strip-label">Escenario histórico orientativo:</span>
-          <div class="chips">
-            <button type="button" class="chip" data-scenario="conservative">Conservador</button>
-            <button type="button" class="chip" data-scenario="historical">Histórico</button>
-            <button type="button" class="chip" data-scenario="optimistic">Optimista</button>
-          </div>
-        </div>
+              <div class="dash-slider-row" id="c-tax-wrap">
+                <div class="dash-slider-head">
+                  <label for="tax-rate">IRPF (%)</label>
+                  <div class="inline-num-pill pill-xs">
+                    <input type="number" id="tax-rate" min="0" max="50" step="0.5" inputmode="decimal">
+                    <span>%</span>
+                  </div>
+                </div>
+                <div class="toggle-card-row compact-switch-row">
+                  <span class="dash-mini-label">Tramos España</span>
+                  <label class="ios-switch ios-switch-sm">
+                    <input type="checkbox" id="progressive-irpf">
+                    <span class="ios-switch-track"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
 
-        <div id="alternative-notice" class="notice-box notice-info" role="note" aria-live="polite">
-          <strong class="notice-title" id="notice-title"></strong>
-          <span id="notice-body"></span>
-        </div>
-
-        <div id="validation-banner" class="alert alert-error" role="alert" hidden></div>
-      </section>
-
-      <!-- Expert Mode: Amortization Mode Switcher -->
-      <section class="panel control-panel" id="results-section" data-expert-only aria-label="Configuración de amortización">
-        <div class="mode-header">
-          <div>
-            <h2>¿Qué quieres simular?</h2>
-            <p class="panel-subtitle">Elige por número de cuotas o por un importe fijo en efectivo.</p>
-          </div>
-          <div class="segmented" role="tablist" aria-label="Modo de amortización">
-            <button type="button" role="tab" id="tab-mode-quotas" class="seg-btn active" aria-selected="true">Por nº de cuotas</button>
-            <button type="button" role="tab" id="tab-mode-amount" class="seg-btn" aria-selected="false">Por importe fijo</button>
-          </div>
-        </div>
-
-        <div id="panel-mode-quotas" class="mode-body">
-          <div class="slider-row">
-            <label for="quota-slider" class="sr-only">Número de cuotas a amortizar</label>
-            <input type="range" id="quota-slider" min="1" max="120" value="12" class="slider">
-            <div class="slider-meta">
-              <span>1 cuota</span>
-              <strong id="slider-current-label" class="slider-badge">12 cuotas</strong>
-              <span id="slider-max-label">120 cuotas</span>
+            <div id="market-scenario-strip" class="glass-chip-row chips-compact" hidden>
+              <button type="button" class="glass-chip chip-sm" data-scenario="conservative">Conserv.</button>
+              <button type="button" class="glass-chip chip-sm active" data-scenario="historical">Histórico</button>
+              <button type="button" class="glass-chip chip-sm" data-scenario="optimistic">Optim.</button>
             </div>
           </div>
         </div>
 
-        <div id="panel-mode-amount" class="mode-body" hidden>
-          <div class="amount-row">
-            <div class="field amount-field">
-              <label for="extra-amount">Importe disponible a amortizar (<span class="js-currency-symbol">€</span>)</label>
-              <input type="number" id="extra-amount" min="0" max="50000000" step="100" inputmode="decimal">
+        <!-- Card C: Seguros vinculados (Full width, clean individual cards) -->
+        <div class="glass-card dash-card">
+          <div class="card-head-icon">
+            <span class="q-icon-badge badge-sm badge-tint-red" data-icon="shield"></span>
+            <h2>Seguros vinculados</h2>
+            <div class="head-right-controls">
+              <label class="ios-switch ios-switch-sm" title="Activar seguros vinculados">
+                <input type="checkbox" id="c-ins-toggle" aria-label="Incluir seguros vinculados">
+                <span class="ios-switch-track"></span>
+              </label>
+              <button type="button" id="btn-add-product" class="pill-action-btn" hidden>
+                <span data-icon="plus" data-icon-class="ui-icon-sm"></span>
+                <span>Añadir</span>
+              </button>
             </div>
-            <div class="chips no-print" aria-label="Importes rápidos">
-              <button type="button" class="chip" data-amount="3000">3.000</button>
-              <button type="button" class="chip" data-amount="5000">5.000</button>
-              <button type="button" class="chip" data-amount="10000">10.000</button>
-              <button type="button" class="chip" data-amount="20000">20.000</button>
-              <button type="button" class="chip" data-amount="50000">50.000</button>
+          </div>
+
+          <div id="c-ins-body" hidden>
+            <div id="products-list" class="ins-cards-grid"></div>
+            <div class="products-summary-pills" id="products-summary">
+              <div class="meta-stat">
+                <span>Penalización conjunta</span>
+                <strong id="prod-sum-penalty">—</strong>
+              </div>
+              <div class="meta-stat">
+                <span>Ahorro anual neto</span>
+                <strong id="prod-sum-annual" class="summary-big">—</strong>
+              </div>
+              <div class="meta-stat">
+                <span>Resto hipoteca</span>
+                <strong id="prod-sum-total">—</strong>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 3-Way Comparison Cards -->
-      <section aria-label="Comparativa de estrategias" id="comparison-section">
-        <div class="verdict-banner" id="verdict-banner" role="status" aria-live="polite">
-          <div class="verdict-title" id="verdict-title">—</div>
-          <div class="verdict-subtitle" id="verdict-subtitle">—</div>
+      <!-- ==================== SHARED RESULTS VIEW ==================== -->
+      <section id="results-view" aria-label="Resultados de la simulación">
+        <!-- Refine Pill Bar (Wizard Step 6 only) -->
+        <div id="refine-bar" class="refine-bar" data-quick-only hidden>
+          <span class="refine-label">
+            <span data-icon="edit" data-icon-class="ui-icon-xs"></span>
+            <span>Reafinar:</span>
+          </span>
+          <div class="refine-chips">
+            <button type="button" class="refine-chip" data-refine-step="1" id="ref-chip-1">Hipoteca</button>
+            <button type="button" class="refine-chip" data-refine-step="2" id="ref-chip-2">Capital</button>
+            <button type="button" class="refine-chip" data-refine-step="3" id="ref-chip-3">Dinero</button>
+            <button type="button" class="refine-chip" data-refine-step="4" id="ref-chip-4">Destino</button>
+            <button type="button" class="refine-chip" data-refine-step="5" id="ref-chip-5">Seguros</button>
+          </div>
         </div>
 
+        <!-- Verdict Hero Glass Card -->
+        <div class="verdict-hero glass-card" id="verdict-banner" role="status" aria-live="polite">
+          <div class="verdict-hero-top">
+            <span class="verdict-icon-orb" id="verdict-icon-slot" data-icon="sparkles"></span>
+            <div class="verdict-copy">
+              <span class="verdict-kicker" id="verdict-kicker">Resultado</span>
+              <h2 class="verdict-title" id="verdict-title">—</h2>
+              <p class="verdict-subtitle" id="verdict-subtitle">—</p>
+            </div>
+          </div>
+          <div class="verdict-tags" id="verdict-tags">
+            <span class="meta-pill pill-indigo" id="variable-rate-badge" hidden>Tipo variable · sujeto a revisión de Euríbor</span>
+          </div>
+        </div>
+
+        <!-- Live Quick Amount Adjuster on Results Screen (Wizard Step 6 only) -->
+        <div id="result-live-tweak" class="glass-card compact-tweak-card" data-quick-only hidden>
+          <div class="hero-slider-head">
+            <label for="r-amount-slider" class="big-label">Prueba otro importe</label>
+            <strong class="tweak-live-val" id="r-amount-val">10.000 €</strong>
+          </div>
+          <div class="stepper-slider-row">
+            <button type="button" class="stepper-btn" data-step-target="r-amount-slider" data-step-delta="-1000" aria-label="Restar 1.000">−</button>
+            <input type="range" id="r-amount-slider" class="ios-slider" min="1000" max="100000" step="500">
+            <button type="button" class="stepper-btn" data-step-target="r-amount-slider" data-step-delta="1000" aria-label="Sumar 1.000">+</button>
+          </div>
+        </div>
+
+        <!-- 3-Way Comparison Cards -->
         <div class="cards-3">
-          <article class="compare-card" id="card-term">
-            <div class="card-badge badge-green">Reducir plazo</div>
+          <article class="glass-card compare-card" id="card-term">
+            <div class="compare-head">
+              <span class="card-badge badge-green">Reducir plazo</span>
+              <span class="card-head-svg" data-icon="calendar" data-icon-class="ui-icon-sm"></span>
+            </div>
             <div class="card-big" id="term-benefit">—</div>
-            <div class="card-sublabel">Ahorro neto seguro (intereses ahorrados − comisión + deducción)</div>
             <dl class="card-dl">
-              <div><dt>Capital amortizado</dt><dd id="term-capital">—</dd></div>
-              <div><dt>Desembolso total</dt><dd id="term-total-cost">—</dd></div>
-              <div><dt>Comisión</dt><dd id="term-fee">—</dd></div>
               <div><dt>Intereses ahorrados</dt><dd id="term-interest-saved">—</dd></div>
+              <div><dt>Comisión</dt><dd id="term-fee">—</dd></div>
               <div><dt>Nuevo plazo</dt><dd id="term-new-months">—</dd></div>
-              <div><dt>Nuevo vencimiento</dt><dd id="term-new-date">—</dd></div>
+              <div><dt>Fin estimado</dt><dd id="term-new-date">—</dd></div>
               <div><dt>Cuota mensual</dt><dd id="term-payment">—</dd></div>
             </dl>
           </article>
 
-          <article class="compare-card" id="card-payment">
-            <div class="card-badge badge-blue">Reducir cuota</div>
+          <article class="glass-card compare-card" id="card-payment">
+            <div class="compare-head">
+              <span class="card-badge badge-blue">Reducir cuota</span>
+              <span class="card-head-svg" data-icon="wallet" data-icon-class="ui-icon-sm"></span>
+            </div>
             <div class="card-big" id="pay-benefit">—</div>
-            <div class="card-sublabel">Ahorro neto seguro manteniendo el mismo vencimiento</div>
             <dl class="card-dl">
-              <div><dt>Capital amortizado</dt><dd id="pay-capital">—</dd></div>
-              <div><dt>Desembolso total</dt><dd id="pay-total-cost">—</dd></div>
-              <div><dt>Nueva cuota mensual</dt><dd id="pay-new-payment">—</dd></div>
+              <div><dt>Nueva cuota</dt><dd id="pay-new-payment">—</dd></div>
               <div><dt>Alivio mensual</dt><dd id="pay-monthly-relief">—</dd></div>
               <div><dt>Intereses ahorrados</dt><dd id="pay-interest-saved">—</dd></div>
               <div><dt>Plazo restante</dt><dd id="pay-months">—</dd></div>
-              <div><dt>Vencimiento</dt><dd id="pay-date">—</dd></div>
+              <div><dt>Fin estimado</dt><dd id="pay-date">—</dd></div>
             </dl>
           </article>
 
-          <article class="compare-card" id="card-savings">
-            <div class="card-badge badge-indigo" id="sav-card-badge">Cuenta remunerada</div>
+          <article class="glass-card compare-card" id="card-savings">
+            <div class="compare-head">
+              <span class="card-badge badge-indigo" id="sav-card-badge">Remunerada</span>
+              <span class="card-head-svg" data-icon="trendUp" data-icon-class="ui-icon-sm"></span>
+            </div>
             <div class="card-big" id="sav-net">—</div>
-            <div class="card-sublabel" id="sav-card-sublabel">Retorno neto compuesto en todo el plazo restante</div>
+            <div id="sav-mixed-slices" class="mixed-slice-box" hidden>
+              <div class="slice-row"><span>Remunerada</span><strong id="slice-sav-net">—</strong></div>
+              <div class="slice-row"><span>Renta variable</span><strong id="slice-eq-net">—</strong></div>
+            </div>
             <dl class="card-dl">
-              <div><dt>Capital invertido</dt><dd id="sav-capital">—</dd></div>
+              <div><dt>Capital</dt><dd id="sav-capital">—</dd></div>
               <div><dt>Ganancia bruta</dt><dd id="sav-gross">—</dd></div>
-              <div><dt>Impuestos estimados</dt><dd id="sav-tax">—</dd></div>
-              <div><dt>Tributación</dt><dd id="sav-tax-timing">—</dd></div>
+              <div><dt>Impuestos est.</dt><dd id="sav-tax">—</dd></div>
               <div><dt>Saldo final neto</dt><dd id="sav-final">—</dd></div>
-              <div><dt>Rentabilidad neta ef.</dt><dd id="sav-effective-rate">—</dd></div>
-              <div><dt>Horizonte</dt><dd id="sav-horizon">—</dd></div>
+              <div><dt>Rentabilidad neta</dt><dd id="sav-effective-rate">—</dd></div>
             </dl>
           </article>
         </div>
 
         <p class="math-note" id="deduction-note" hidden></p>
-      </section>
 
-      <!-- Expert Mode: Breakeven Panel -->
-      <section class="panel" id="breakeven-section" data-expert-only aria-labelledby="breakeven-heading">
-        <h2 id="breakeven-heading">Punto de corte (cuota a cuota)</h2>
-        <p class="panel-subtitle" id="breakeven-explanation">—</p>
-        <div class="kpi-grid">
-          <div class="kpi">
-            <span class="kpi-label">Ventaja máxima (óptimo)</span>
-            <span class="kpi-value" id="bk-max-adv">—</span>
-            <span class="kpi-sub" id="bk-best-quota">—</span>
+        <!-- Linked Insurance Results Summary (when enabled) -->
+        <div class="glass-card insurance-result-card" id="insurance-result-card" hidden>
+          <div class="card-head-icon">
+            <span class="q-icon-badge badge-sm badge-tint-red" data-icon="shield"></span>
+            <h2>Tus seguros vinculados</h2>
+            <strong class="ins-res-total" id="res-ins-total">—</strong>
           </div>
-          <div class="kpi">
-            <span class="kpi-label">Capital óptimo</span>
-            <span class="kpi-value" id="bk-cost">—</span>
-            <span class="kpi-sub" id="bk-best-quota-cost">—</span>
-          </div>
-          <div class="kpi">
-            <span class="kpi-label">Última cuota rentable</span>
-            <span class="kpi-value" id="bk-quotas">—</span>
-            <span class="kpi-sub" id="bk-breakeven-cost">—</span>
-          </div>
-          <div class="kpi">
-            <span class="kpi-label">Intereses totales actuales</span>
-            <span class="kpi-value" id="bk-total-interest">—</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- Charts -->
-      <section class="charts-grid charts-grid-single" id="charts-section" aria-label="Gráficos comparativos">
-        <div class="panel chart-panel" data-expert-only>
-          <h2>Ventaja por cuota amortizada</h2>
-          <p class="panel-subtitle">Verde: gana amortizar (reducir plazo) · Índigo: gana la alternativa seleccionada</p>
-          <div class="chart-wrap">
-            <canvas id="chart-per-quota" aria-label="Gráfico de ventaja por cuota amortizada" role="img"></canvas>
-          </div>
+          <div id="res-ins-rows" class="res-ins-rows"></div>
         </div>
 
-        <div class="panel chart-panel">
-          <h2>Beneficio acumulado: Amortizar vs. Alternativa</h2>
-          <p class="panel-subtitle">Incluye comisiones, fiscalidad aplicable y deducción fiscal si está activada.</p>
-          <div class="chart-wrap">
-            <canvas id="chart-cumulative" aria-label="Gráfico acumulado de amortización frente a la alternativa elegida" role="img"></canvas>
+        <!-- Expert Breakeven KPIs -->
+        <section class="glass-card" id="breakeven-section" data-expert-only aria-labelledby="breakeven-heading">
+          <div class="card-head-icon">
+            <span class="q-icon-badge badge-sm badge-tint-green" data-icon="sparkles"></span>
+            <h2 id="breakeven-heading">Punto de corte</h2>
+          </div>
+          <p class="breakeven-summary-line" id="breakeven-explanation">—</p>
+          <div class="kpi-grid">
+            <div class="kpi-glass">
+              <span class="kpi-label">Ventaja máxima</span>
+              <span class="kpi-value" id="bk-max-adv">—</span>
+              <span class="kpi-sub" id="bk-best-quota">—</span>
+            </div>
+            <div class="kpi-glass">
+              <span class="kpi-label">Capital óptimo</span>
+              <span class="kpi-value" id="bk-cost">—</span>
+              <span class="kpi-sub" id="bk-best-quota-cost">—</span>
+            </div>
+            <div class="kpi-glass">
+              <span class="kpi-label">Última rentable</span>
+              <span class="kpi-value" id="bk-quotas">—</span>
+              <span class="kpi-sub" id="bk-breakeven-cost">—</span>
+            </div>
+            <div class="kpi-glass">
+              <span class="kpi-label">Intereses actuales</span>
+              <span class="kpi-value" id="bk-total-interest">—</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Charts -->
+        <div class="charts-grid charts-grid-single" id="charts-section">
+          <div class="glass-card chart-card" data-expert-only>
+            <div class="chart-head">
+              <h2>Ventaja por cuota</h2>
+              <span class="chart-legend-mini">Verde: amortizar · Índigo: alternativa</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="chart-per-quota" aria-label="Gráfico de ventaja por cuota amortizada" role="img"></canvas>
+            </div>
+          </div>
+
+          <div class="glass-card chart-card">
+            <div class="chart-head">
+              <h2>Amortizar frente a tu alternativa</h2>
+              <span class="chart-legend-mini">Beneficio neto acumulado</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="chart-cumulative" aria-label="Gráfico acumulado de amortización frente a la alternativa" role="img"></canvas>
+            </div>
           </div>
         </div>
-      </section>
 
-      <!-- Quick Mode CTA to Expert Mode -->
-      <section class="expert-cta no-print" data-quick-only aria-label="Acceso al Modo Experto">
-        <p>¿Quieres ajustar comisiones, IRPF por tramos, deducción pre-2013, escenarios de bolsa, tabla cuota a cuota o seguros vinculados?</p>
-        <button type="button" id="btn-go-expert" class="btn btn-secondary btn-sm">Activar Modo Experto</button>
-      </section>
-
-      <!-- Expert Mode: Detail Table -->
-      <section class="panel" id="table-section" data-expert-only aria-labelledby="table-heading">
-        <div class="panel-header">
-          <div>
-            <h2 id="table-heading">Detalle cuota a cuota</h2>
-            <p class="panel-subtitle">Desglose de las primeras cuotas del cuadro de amortización actual.</p>
+        <!-- Download PDF Summary Card -->
+        <div class="glass-card pdf-action-card no-print">
+          <div class="pdf-action-copy">
+            <span class="q-icon-badge badge-sm badge-tint-blue" data-icon="download"></span>
+            <div>
+              <strong>Guarda tu resumen en PDF</strong>
+              <span>Incluye comparativa, gráfico y seguros activos.</span>
+            </div>
           </div>
-          <button type="button" id="btn-toggle-table" class="btn btn-secondary btn-sm no-print" aria-expanded="false" aria-controls="table-wrapper">
-            Mostrar tabla
+          <button type="button" id="btn-download-pdf" class="pdf-download-btn">
+            <span data-icon="download" data-icon-class="ui-icon-sm"></span>
+            <span>Descargar PDF</span>
           </button>
         </div>
 
-        <div id="table-wrapper" class="table-wrapper" hidden>
-          <table>
-            <thead>
-              <tr>
-                <th>Cuota</th>
-                <th>Capital</th>
-                <th>Interés</th>
-                <th>Capital acum.</th>
-                <th>Benef. amort. acum.</th>
-                <th>Retorno neto alt.</th>
-                <th>Diferencia</th>
-              </tr>
-            </thead>
-            <tbody id="quota-table-body"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- Expert Mode: Linked Products / Insurance Optimizer -->
-      <section class="panel" id="products-section" data-expert-only aria-labelledby="products-heading">
-        <div class="panel-header">
-          <div>
-            <h2 id="products-heading">Optimizador de productos vinculados</h2>
-            <p class="panel-subtitle">
-              Personaliza tus seguros o bonificaciones actuales y compáralos con alternativas externas, sumando la penalización exacta en tu cuota si los cancelas.
-            </p>
-          </div>
-          <button type="button" id="btn-add-product" class="btn btn-secondary btn-sm no-print">+ Añadir producto</button>
-        </div>
-
-        <div id="products-list" class="products-list"></div>
-
-        <div class="products-summary" id="products-summary">
-          <div>
-            <span class="kpi-label">Penalización conjunta al cancelar activos</span>
-            <strong id="prod-sum-penalty">—</strong>
-          </div>
-          <div>
-            <span class="kpi-label">Ahorro neto anual conjunto</span>
-            <strong id="prod-sum-annual" class="summary-big">—</strong>
-          </div>
-          <div>
-            <span class="kpi-label">Ahorro estimado resto de hipoteca</span>
-            <strong id="prod-sum-total">—</strong>
+        <!-- Contextual Legal / Tax Notice -->
+        <div id="alternative-notice" class="glass-notice notice-info" role="note" aria-live="polite">
+          <span class="notice-icon" data-icon="info" id="results-notice-icon"></span>
+          <div class="notice-copy">
+            <strong id="notice-title"></strong>
+            <span id="notice-body"></span>
           </div>
         </div>
+
+        <!-- CTA to Complete Mode (Wizard Step 6) -->
+        <div class="glass-card expert-cta-card no-print" data-quick-only>
+          <span class="q-icon-badge badge-sm badge-tint-indigo" data-icon="sliders"></span>
+          <span class="cta-text">¿Quieres ver la tabla cuota a cuota, IRPF por tramos o deducción pre-2013?</span>
+          <button type="button" id="btn-go-expert" class="glass-btn-soft">Abrir Completo</button>
+        </div>
+
+        <!-- Expandable Quota Table (Complete mode) -->
+        <section class="glass-card" id="table-section" data-expert-only aria-labelledby="table-heading">
+          <div class="card-head-icon">
+            <h2 id="table-heading">Detalle cuota a cuota</h2>
+            <button type="button" id="btn-toggle-table" class="pill-action-btn no-print" aria-expanded="false" aria-controls="table-wrapper">
+              Mostrar tabla
+            </button>
+          </div>
+          <div id="table-wrapper" class="table-wrapper" hidden>
+            <table>
+              <thead>
+                <tr>
+                  <th>Cuota</th>
+                  <th>Capital</th>
+                  <th>Interés</th>
+                  <th>Capital acum.</th>
+                  <th>Amort. acum.</th>
+                  <th>Alt. neta</th>
+                  <th>Diferencia</th>
+                </tr>
+              </thead>
+              <tbody id="quota-table-body"></tbody>
+            </table>
+          </div>
+        </section>
       </section>
     </main>
 
     <footer class="footer">
-      <p>ProfitPath v2.2 — Software libre (MIT) con fines educativos. No constituye asesoramiento financiero, de inversión ni fiscal.</p>
-      <p class="footer-note">Toda inversión en renta variable conlleva riesgo de pérdida. Los rendimientos de cuentas remuneradas deben declararse anualmente a Hacienda.</p>
-      <p class="footer-note">Ejecución 100% en memoria · Cero almacenamiento en el dispositivo · Sin cookies ni envíos externos.</p>
+      <p>ProfitPath · Licencia MIT · Uso orientativo (no constituye asesoramiento financiero ni fiscal).</p>
+      <p class="footer-note">La renta variable conlleva riesgo de pérdida. Los intereses de cuentas remuneradas deben declararse anualmente a Hacienda.</p>
     </footer>
   </div>
 
-  <!-- Install App Guide Modal (iOS / Fallback) -->
+  <!-- Install App Guide Modal -->
   <div id="install-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="install-modal-title" hidden>
-    <div class="modal-card">
+    <div class="glass-card modal-card">
       <div class="modal-header">
-        <h2 id="install-modal-title">Usar ProfitPath como app móvil</h2>
-        <button type="button" id="btn-close-install-modal" class="btn-icon" aria-label="Cerrar ventana">×</button>
+        <h2 id="install-modal-title">Usar ProfitPath como app</h2>
+        <button type="button" id="btn-close-install-modal" class="circle-tool-btn" aria-label="Cerrar ventana">×</button>
       </div>
-      <p class="panel-subtitle">
-        ProfitPath funciona a pantalla completa y sin conexión como PWA ligera, sin tiendas ni descargas externas, y con <strong>0 almacenamiento de datos</strong>.
-      </p>
       <ul class="install-steps">
-        <li><strong>iPhone / iPad (Safari):</strong> pulsa <strong>Compartir</strong> (cuadrado con flecha hacia arriba) y selecciona <strong>Añadir a pantalla de inicio</strong>.</li>
-        <li><strong>Android (Chrome):</strong> pulsa el menú <strong>⋮</strong> y selecciona <strong>Instalar aplicación</strong> o <strong>Añadir a pantalla de inicio</strong>.</li>
-        <li><strong>Escritorio (Chrome / Edge):</strong> pulsa el icono de instalación en la barra de direcciones.</li>
+        <li><strong>iPhone / iPad (Safari):</strong> pulsa <strong>Compartir</strong> y elige <strong>Añadir a pantalla de inicio</strong>.</li>
+        <li><strong>Android (Chrome):</strong> menú <strong>⋮</strong> → <strong>Instalar aplicación</strong>.</li>
+        <li><strong>Ordenador (Chrome / Edge):</strong> icono de instalación en la barra de direcciones.</li>
       </ul>
       <div class="modal-footer">
-        <button type="button" id="btn-install-modal-ok" class="btn btn-secondary btn-sm">Entendido</button>
+        <button type="button" id="btn-install-modal-ok" class="dock-btn dock-btn-next">Entendido</button>
       </div>
     </div>
   </div>

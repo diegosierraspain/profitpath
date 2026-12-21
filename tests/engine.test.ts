@@ -11,6 +11,7 @@ import {
   analyzeReduceTermByQuotas,
   calcMonthlyPayment,
   generateSchedule,
+  getEffectiveTinPercent,
 } from '../src/engine/mortgage';
 import {
   calcSavingsReturn,
@@ -121,6 +122,9 @@ describe('Savings, index funds & tax deferral engine', () => {
       taxTiming: 'periodic',
       marketScenario: 'historical',
       useProgressiveSpanishIrpf: false,
+      equitySplitPercent: 40,
+      equityIndex: 'msci_world',
+      equityRatePercent: 7.0,
     };
     const res = calcSavingsReturn(10_000, idle, 120);
     expect(res.grossInterest).toBe(0);
@@ -138,6 +142,9 @@ describe('Savings, index funds & tax deferral engine', () => {
       taxTiming: 'periodic',
       marketScenario: 'historical',
       useProgressiveSpanishIrpf: false,
+      equitySplitPercent: 40,
+      equityIndex: 'msci_world',
+      equityRatePercent: 7.0,
     };
     const res = calcSavingsReturn(10_000, savings, 12);
     expect(res.grossInterest).toBeGreaterThan(0);
@@ -154,6 +161,9 @@ describe('Savings, index funds & tax deferral engine', () => {
       taxTiming: 'periodic',
       marketScenario: 'historical',
       useProgressiveSpanishIrpf: false,
+      equitySplitPercent: 40,
+      equityIndex: 'msci_world',
+      equityRatePercent: 7.0,
     };
     const deferred: SavingsInput = {
       ...periodic,
@@ -175,10 +185,69 @@ describe('Savings, index funds & tax deferral engine', () => {
       taxTiming: 'deferred',
       marketScenario: 'historical',
       useProgressiveSpanishIrpf: true,
+      equitySplitPercent: 40,
+      equityIndex: 'sp500',
+      equityRatePercent: 8.5,
     };
     const res = calcSavingsReturn(20_000, deferredProg, 240);
     expect(res.grossInterest).toBeGreaterThan(6_000);
     expect(res.tax).toBeCloseTo(calcSpanishProgressiveIrpf(res.grossInterest), 4);
+  });
+
+  it('computes mixed split allocation (remunerada periodic + equity deferred) accurately', () => {
+    const mixed: SavingsInput = {
+      alternativeType: 'mixed',
+      ratePercent: 2.5,
+      rateBasis: 'tae',
+      taxRatePercent: 19,
+      taxTiming: 'periodic',
+      marketScenario: 'historical',
+      useProgressiveSpanishIrpf: false,
+      equitySplitPercent: 40,
+      equityIndex: 'msci_world',
+      equityRatePercent: 7.0,
+    };
+    const res = calcSavingsReturn(20_000, mixed, 180);
+    expect(res.savingsSlice).toBeDefined();
+    expect(res.equitySlice).toBeDefined();
+    expect(res.savingsSlice!.capital).toBeCloseTo(12_000, 4);
+    expect(res.equitySlice!.capital).toBeCloseTo(8_000, 4);
+    expect(res.netInterest).toBeCloseTo(
+      res.savingsSlice!.netInterest + res.equitySlice!.netInterest,
+      4,
+    );
+    expect(res.tax).toBeCloseTo(res.savingsSlice!.tax + res.equitySlice!.tax, 4);
+
+    const pureSav = calcSavingsReturn(10_000, { ...mixed, equitySplitPercent: 0 }, 120);
+    const directSav = calcSavingsReturn(10_000, { ...mixed, alternativeType: 'savings' }, 120);
+    expect(pureSav.netInterest).toBeCloseTo(directSav.netInterest, 4);
+
+    const pureEq = calcSavingsReturn(10_000, { ...mixed, equitySplitPercent: 100 }, 120);
+    const directEq = calcSavingsReturn(
+      10_000,
+      { ...mixed, alternativeType: 'msci_world', ratePercent: 7.0, taxTiming: 'deferred' },
+      120,
+    );
+    expect(pureEq.netInterest).toBeCloseTo(directEq.netInterest, 4);
+  });
+
+  it('computes fixed vs variable effective TIN (Euríbor + spread)', () => {
+    expect(
+      getEffectiveTinPercent({
+        mortgageType: 'fixed',
+        tinPercent: 2.5,
+        euriborPercent: 3.1,
+        spreadPercent: 0.9,
+      }),
+    ).toBeCloseTo(2.5, 4);
+    expect(
+      getEffectiveTinPercent({
+        mortgageType: 'variable',
+        tinPercent: 2.5,
+        euriborPercent: 2.4,
+        spreadPercent: 0.85,
+      }),
+    ).toBeCloseTo(3.25, 4);
   });
 });
 
@@ -193,6 +262,9 @@ describe('Breakeven engine (O(N) consistency)', () => {
       taxTiming: 'periodic',
       marketScenario: 'historical',
       useProgressiveSpanishIrpf: false,
+      equitySplitPercent: 40,
+      equityIndex: 'msci_world',
+      equityRatePercent: 7.0,
     };
 
     const withoutDed = findBreakevenQuota(base.schedule, savings, 0, NO_DEDUCTION);
@@ -229,6 +301,9 @@ describe('Breakeven engine (O(N) consistency)', () => {
       taxTiming: 'periodic',
       marketScenario: 'historical',
       useProgressiveSpanishIrpf: false,
+      equitySplitPercent: 40,
+      equityIndex: 'msci_world',
+      equityRatePercent: 7.0,
     };
     const bk = findBreakevenQuota(base.schedule, savings, 0, NO_DEDUCTION);
     expect(bk.bestQuota).toBeGreaterThan(0);
@@ -241,6 +316,31 @@ describe('Breakeven engine (O(N) consistency)', () => {
     expect(closest).toBeGreaterThan(12);
     const approxCapital = bk.series.cumulativeCapitals[closest - 1]!;
     expect(Math.abs(approxCapital - 15_000)).toBeLessThan(600);
+  });
+
+  it('matches mixed breakeven series with direct calcSavingsReturn (flat and progressive)', () => {
+    const base = generateSchedule(140_000, 2.4, 216);
+    const mixedFlat: SavingsInput = {
+      alternativeType: 'mixed',
+      ratePercent: 2.5,
+      rateBasis: 'tae',
+      taxRatePercent: 19,
+      taxTiming: 'periodic',
+      marketScenario: 'historical',
+      useProgressiveSpanishIrpf: false,
+      equitySplitPercent: 40,
+      equityIndex: 'msci_world',
+      equityRatePercent: 7.0,
+    };
+    const bkFlat = findBreakevenQuota(base.schedule, mixedFlat, 0, NO_DEDUCTION);
+    const firstCap = bkFlat.series.cumulativeCapitals[0]!;
+    const directFlat = calcSavingsReturn(firstCap, mixedFlat, base.schedule.length).netInterest;
+    expect(bkFlat.series.savingsBenefits[0]).toBeCloseTo(directFlat, 4);
+
+    const mixedProg: SavingsInput = { ...mixedFlat, useProgressiveSpanishIrpf: true };
+    const bkProg = findBreakevenQuota(base.schedule, mixedProg, 0, NO_DEDUCTION);
+    const directProg = calcSavingsReturn(firstCap, mixedProg, base.schedule.length).netInterest;
+    expect(bkProg.series.savingsBenefits[0]).toBeCloseTo(directProg, 4);
   });
 });
 
