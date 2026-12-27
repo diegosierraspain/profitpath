@@ -17,7 +17,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "chart.js": "^4.4.8"
+    "chart.js": "^4.6.4"
   },
   "devDependencies": {
     "typescript": "^5.7.3",
